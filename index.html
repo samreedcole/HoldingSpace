@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Holding Space — The Trail to Thriving</title>
+    <meta name="theme-color" content="#64ffda">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Ccircle cx='96' cy='96' r='96' fill='%230d1117'/%3E%3Cg stroke='%2364ffda' stroke-width='4' stroke-linecap='round'%3E%3Cline x1='96' y1='150' x2='96' y2='90'/%3E%3Cpath d='M96 110 C80 100, 65 80, 70 60 C85 65, 90 85, 96 110' fill='%2364ffda'/%3E%3Cpath d='M96 95 C112 85, 127 68, 122 48 C107 53, 102 73, 96 95' fill='%2364ffda'/%3E%3Cpath d='M96 90 C88 82, 84 70, 88 62 C94 66, 95 78, 96 90' fill='%2364ffda' opacity='0.7'/%3E%3C/g%3E%3Cline x1='60' y1='150' x2='132' y2='150' stroke='%2364ffda' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Georgia', serif;
+            background: #0d1117;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        #game { max-width: 720px; width: 100%; position: relative; z-index: 1; }
+
+        /* ── Ambient Particles ── */
+        #ambient-particles, #ambient-particles * {
+            pointer-events: none;
+        }
+        #ambient-particles {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; overflow: hidden;
+        }
+        .ambient-particle {
+            position: absolute; border-radius: 50%; opacity: 0;
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translateY(100vh) scale(0); }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.3; }
+            100% { opacity: 0; transform: translateY(-20px) scale(1); }
+        }
+
+        /* ── Particle Burst Container ── */
+        #particle-container, #particle-container * {
+            pointer-events: none;
+        }
+        #particle-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1000; overflow: hidden;
+        }
+        .burst-particle {
+            position: absolute; border-radius: 50%;
+            animation: burstOut 1s ease-out forwards;
+        }
+        @keyframes burstOut {
+            0% { opacity: 1; transform: translate(0,0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
+        }
+        .emoji-float {
+            position: absolute; font-size: 1.5em;
+            animation: emojiRise 2s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes emojiRise {
+            0% { opacity: 1; transform: translateY(0) scale(0.5) rotate(0deg); }
+            50% { opacity: 1; transform: translateY(-60px) scale(1.2) rotate(15deg); }
+            100% { opacity: 0; transform: translateY(-120px) scale(0.8) rotate(-10deg); }
+        }
+        .confetti {
+            position: absolute; width: 10px; height: 10px;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            0% { opacity: 1; transform: translateY(-20px) rotate(0deg) scale(1); }
+            100% { opacity: 0; transform: translateY(100vh) rotate(720deg) scale(0.5); }
+        }
+
+        /* ── Weather Overlay ── */
+        #weather-overlay, #weather-overlay * , #weather-overlay::before, #weather-overlay::after {
+            pointer-events: none;
+        }
+        #weather-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 2; transition: opacity 1s;
+        }
+        .weather-rain {
+            background: repeating-linear-gradient(transparent, transparent 4px, rgba(100,150,255,0.04) 4px, rgba(100,150,255,0.04) 5px);
+            animation: rainFall 0.4s linear infinite;
+        }
+        @keyframes rainFall { to { background-position: 0 20px; } }
+        .weather-rain::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(30,50,80,0.15);
+        }
+        .weather-storm {
+            background: repeating-linear-gradient(transparent, transparent 3px, rgba(100,150,255,0.06) 3px, rgba(100,150,255,0.06) 4px);
+            animation: rainFall 0.25s linear infinite;
+        }
+        .weather-storm::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(20,20,40,0.25);
+            animation: lightning 4s ease-in-out infinite;
+        }
+        @keyframes lightning {
+            0%, 89%, 91%, 93%, 100% { background: rgba(20,20,40,0.25); }
+            90% { background: rgba(200,200,255,0.15); }
+            92% { background: rgba(200,200,255,0.1); }
+        }
+        .weather-fog {
+            background: linear-gradient(180deg, rgba(150,160,180,0.08) 0%, rgba(150,160,180,0.15) 50%, rgba(150,160,180,0.05) 100%);
+        }
+        .weather-fog::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 200%; height: 100%;
+            background: repeating-linear-gradient(90deg, transparent, rgba(180,190,200,0.05) 200px, transparent 400px);
+            animation: fogDrift 20s linear infinite;
+        }
+        @keyframes fogDrift { to { transform: translateX(-50%); } }
+        .weather-snow::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,0.5), transparent),
+                radial-gradient(2px 2px at 60px 80px, rgba(255,255,255,0.4), transparent),
+                radial-gradient(2px 2px at 100px 40px, rgba(255,255,255,0.3), transparent),
+                radial-gradient(1px 1px at 150px 90px, rgba(255,255,255,0.5), transparent),
+                radial-gradient(2px 2px at 200px 60px, rgba(255,255,255,0.4), transparent);
+            background-size: 250px 120px;
+            animation: snowFall 4s linear infinite;
+        }
+        @keyframes snowFall { to { background-position: 20px 120px; } }
+        .weather-sunny::after {
+            content: ''; position: absolute; top: -20%; right: -10%; width: 300px; height: 300px;
+            background: radial-gradient(circle, rgba(255,200,50,0.06) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        /* ── Screen Shake ── */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10% { transform: translateX(-4px) rotate(-0.5deg); }
+            30% { transform: translateX(4px) rotate(0.5deg); }
+            50% { transform: translateX(-3px); }
+            70% { transform: translateX(3px); }
+            90% { transform: translateX(-1px); }
+        }
+        .screen-shake { animation: shake 0.5s ease-out; }
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(100, 255, 218, 0.3); }
+            50% { box-shadow: 0 0 25px rgba(100, 255, 218, 0.7), 0 0 50px rgba(100, 255, 218, 0.3); }
+        }
+        .glow-pulse { animation: glowPulse 2s ease-in-out 3; }
+        @keyframes celebGlow {
+            0% { box-shadow: 0 0 0 rgba(76, 175, 80, 0); }
+            50% { box-shadow: 0 0 30px rgba(76, 175, 80, 0.5), 0 0 60px rgba(76, 175, 80, 0.2); }
+            100% { box-shadow: 0 0 0 rgba(76, 175, 80, 0); }
+        }
+        .celeb-glow { animation: celebGlow 1.5s ease-out; }
+        @keyframes milestoneGlow {
+            0% { box-shadow: 0 0 0 rgba(187, 134, 252, 0); }
+            50% { box-shadow: 0 0 40px rgba(187, 134, 252, 0.8), 0 0 80px rgba(187, 134, 252, 0.4); }
+            100% { box-shadow: 0 0 10px rgba(187, 134, 252, 0.2); }
+        }
+        .milestone-glow { animation: milestoneGlow 2s ease-out; }
+        @keyframes setbackPulse {
+            0% { box-shadow: 0 0 0 rgba(244, 67, 54, 0); }
+            30% { box-shadow: 0 0 20px rgba(244, 67, 54, 0.4); }
+            100% { box-shadow: 0 0 0 rgba(244, 67, 54, 0); }
+        }
+        .setback-pulse { animation: setbackPulse 1s ease-out; }
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); color: #f44336; }
+            15% { transform: scale(1.15); color: #ff5252; }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.1); color: #ff5252; }
+        }
+        .heartbeat { animation: heartbeat 1.5s ease-in-out infinite; display: inline-block; }
+        @keyframes statGlow {
+            0% { filter: brightness(1); }
+            50% { filter: brightness(1.8) drop-shadow(0 0 6px currentColor); }
+            100% { filter: brightness(1); }
+        }
+        .stat-glow .stat-bar-fill { animation: statGlow 0.8s ease-out; }
+        @keyframes bounceIn {
+            0% { opacity: 0; transform: scale(0.3); }
+            50% { opacity: 1; transform: scale(1.05); }
+            70% { transform: scale(0.95); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .bounce-in { animation: bounceIn 0.6s ease-out; }
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-in { opacity: 0; animation: slideInUp 0.5s ease-out forwards; }
+        .typewriter { overflow: hidden; border-right: 2px solid #64ffda; white-space: normal;
+            animation: blink 0.75s step-end infinite; }
+        @keyframes blink { from, to { border-color: transparent; } 50% { border-color: #64ffda; } }
+        @keyframes fireFlicker {
+            0%, 100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+            25% { transform: scale(1.1) rotate(-2deg); filter: brightness(1.3); }
+            75% { transform: scale(1.15) rotate(-1deg); filter: brightness(1.4); }
+        }
+        .fire-anim { display: inline-block; animation: fireFlicker 0.5s ease-in-out infinite; }
+        @keyframes rainbow {
+            0% { color: #ff6b6b; text-shadow: 0 0 20px #ff6b6b; }
+            16% { color: #ffd93d; text-shadow: 0 0 20px #ffd93d; }
+            33% { color: #6bff6b; text-shadow: 0 0 20px #6bff6b; }
+            50% { color: #6be0ff; text-shadow: 0 0 20px #6be0ff; }
+            66% { color: #bb86fc; text-shadow: 0 0 20px #bb86fc; }
+            83% { color: #ff86c8; text-shadow: 0 0 20px #ff86c8; }
+            100% { color: #ff6b6b; text-shadow: 0 0 20px #ff6b6b; }
+        }
+        .rainbow-text { animation: rainbow 3s linear infinite; }
+        @keyframes speechBubble {
+            0% { opacity: 0; transform: translateX(-20px) scale(0.8); }
+            50% { transform: translateX(3px) scale(1.02); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        .speech-bubble { animation: speechBubble 0.6s ease-out; }
+        @keyframes unlockFlash {
+            0% { opacity: 0; transform: scale(0.5) rotate(-5deg); }
+            40% { opacity: 1; transform: scale(1.1) rotate(2deg); }
+            60% { transform: scale(0.95) rotate(-1deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0); }
+        }
+        .unlock-flash { animation: unlockFlash 0.8s ease-out; }
+
+        /* ── Trail Map ── */
+        .trail-map { background: #16213e; border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; font-family: monospace; overflow-x: auto; }
+        .trail-map h4 { color: #64ffda; margin-bottom: 10px; font-size: 0.9em; }
+        .trail-row { display: flex; align-items: center; gap: 0; font-size: 0.85em; flex-wrap: nowrap; white-space: nowrap; }
+        .trail-stop { text-align: center; padding: 2px 4px; min-width: 50px; flex-shrink: 0; transition: all 0.3s ease; }
+        .trail-stop.visited { color: #4CAF50; }
+        .trail-stop.current { color: #64ffda; font-weight: bold; text-shadow: 0 0 8px #64ffda; animation: currentLocPulse 2s ease-in-out infinite; }
+        @keyframes currentLocPulse {
+            0%, 100% { text-shadow: 0 0 8px #64ffda; transform: scale(1); }
+            50% { text-shadow: 0 0 20px #64ffda, 0 0 40px rgba(100,255,218,0.3); transform: scale(1.05); }
+        }
+        .trail-stop.future { color: #555; }
+        .trail-dash { color: #333; flex-shrink: 0; }
+        .trail-dash.visited { color: #4CAF50; }
+
+        /* ── Cards ── */
+        .card { background: #1a1a2e; border-radius: 12px; padding: 20px; margin-bottom: 16px; transition: transform 0.2s, box-shadow 0.3s; }
+        .card:hover { transform: translateY(-1px); }
+        .card-green { background: #1b3a1b; border-left: 4px solid #4CAF50; }
+        .card-red { background: #3a1b1b; border-left: 4px solid #f44336; }
+        .card-amber { background: #3a351b; border-left: 4px solid #FFC107; }
+        .card-purple { background: #2d1b69; border-left: 4px solid #bb86fc; }
+        .card-blue { background: #1b2a3a; border-left: 4px solid #42a5f5; }
+        .card-journal { background: #1a1a2e; border-left: 4px solid #64ffda; }
+        .card h3 { margin-bottom: 8px; }
+
+        /* ── Trail Message Card ── */
+        .trail-msg-card { background: #12192a; border-left: 3px solid #555; padding: 14px 16px; border-radius: 10px; margin-bottom: 12px; font-family: monospace; font-size: 0.88em; }
+        .trail-msg-card .msg-author { color: #888; font-size: 0.8em; }
+        .trail-msg-card .msg-text { color: #b0bec5; font-style: italic; margin: 4px 0; }
+        .trail-msg-card .msg-likes { color: #555; font-size: 0.8em; }
+
+        /* ── Companion Trust Bar ── */
+        .trust-bar-bg { display: inline-block; width: 60px; height: 6px; background: #2a2a3e; border-radius: 3px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
+        .trust-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s; background: #bb86fc; }
+
+        /* ── Data Viz Canvas ── */
+        .data-viz-container { background: #0d1117; border-radius: 12px; padding: 20px; margin: 16px 0; border: 1px solid #1e3a5f; }
+        .data-viz-container h3 { color: #64ffda; margin-bottom: 12px; text-align: center; font-family: monospace; }
+        .data-viz-container canvas { width: 100%; border-radius: 8px; }
+        .data-viz-legend { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 10px; font-family: monospace; font-size: 0.8em; }
+        .data-viz-legend span { display: flex; align-items: center; gap: 4px; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+        /* ── Resources Panel ── */
+        .resources-card { background: linear-gradient(135deg, #1a2a1a, #1a1a2e); border: 1px solid #2a4a2a; border-radius: 12px; padding: 20px; margin: 16px 0; }
+        .resources-card h3 { color: #64ffda; margin-bottom: 10px; }
+        .resources-card p { color: #b0bec5; font-size: 0.9em; line-height: 1.6; margin-bottom: 8px; }
+        .resource-link { display: block; color: #64ffda; padding: 8px 12px; margin: 4px 0; background: #16213e; border-radius: 8px; text-decoration: none; font-family: monospace; font-size: 0.88em; transition: background 0.2s; }
+        .resource-link:hover { background: #1e2d4a; }
+
+        /* ── Intro ── */
+        .intro-screen { background: linear-gradient(135deg, #1a1a2e, #16213e); padding: 40px 30px; border-radius: 16px; text-align: center; margin-bottom: 20px; position: relative; overflow: hidden; }
+        .intro-screen::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(ellipse at center, rgba(100,255,218,0.05) 0%, transparent 70%); animation: introGlow 6s ease-in-out infinite; pointer-events: none; }
+        @keyframes introGlow { 0%, 100% { transform: translate(0,0) scale(1); } 33% { transform: translate(5%,3%) scale(1.1); } 66% { transform: translate(-3%,-5%) scale(0.95); } }
+        .intro-screen h1 { color: #64ffda; font-size: 2.4em; margin-bottom: 6px; position: relative; animation: titleFloat 3s ease-in-out infinite; }
+        @keyframes titleFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .intro-screen .subtitle { color: #ff9800; font-size: 1.1em; margin-bottom: 16px; font-style: italic; position: relative; }
+        .intro-screen p { color: #b0bec5; font-size: 1.02em; line-height: 1.7; max-width: 520px; margin: 0 auto 12px; position: relative; }
+
+        /* ── Weather Badge ── */
+        .weather-badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 0.8em; margin-left: 8px; font-family: monospace; }
+
+        /* ── Status Panel ── */
+        .status-panel { background: #1a1a2e; padding: 20px; border-radius: 12px; margin-bottom: 16px; font-family: monospace; }
+        .status-panel h3 { color: #64ffda; margin-bottom: 8px; font-size: 1.2em; }
+        .status-header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .status-header .loc { color: #ff9800; }
+        .status-header .day { color: #888; }
+        .stat-row { display: flex; align-items: center; margin: 5px 0; font-family: monospace; font-size: 0.9em; }
+        .stat-label { width: 155px; font-weight: bold; flex-shrink: 0; }
+        .stat-bar-bg { flex: 1; height: 16px; background: #2a2a3e; border-radius: 4px; overflow: hidden; margin: 0 8px; position: relative; }
+        .stat-bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); position: relative; }
+        .stat-bar-fill::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 20px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15)); border-radius: 0 4px 4px 0; }
+        .stat-value { width: 50px; text-align: right; flex-shrink: 0; font-size: 0.85em; }
+        .stat-delta { position: absolute; right: -45px; font-size: 0.8em; font-weight: bold; animation: deltaFade 1.5s ease-out forwards; }
+        @keyframes deltaFade { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-20px); } }
+
+        .supplies { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0; font-family: monospace; font-size: 0.9em; }
+        .supply-item { color: #b0bec5; transition: transform 0.3s; }
+        .supply-item span { font-weight: bold; }
+        .supply-low { color: #f44336; }
+
+        .companions { margin: 8px 0; font-family: monospace; font-size: 0.9em; }
+        .companion-tag { display: inline-block; background: #2a2a4e; color: #bb86fc; padding: 3px 10px; border-radius: 12px; margin: 2px 4px 2px 0; font-size: 0.85em; transition: transform 0.2s, box-shadow 0.2s; }
+        .companion-tag:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(187, 134, 252, 0.3); }
+
+        /* ── Buttons ── */
+        .activity-btn { display: block; width: 100%; text-align: left; background: #16213e; color: #e0e0e0; border: 1px solid #2a2a4e; border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; cursor: pointer; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); font-family: monospace; font-size: 0.95em; position: relative; overflow: hidden; }
+        .activity-btn:hover { background: #1e2d4a; border-color: #64ffda; transform: translateX(4px); box-shadow: -4px 0 15px rgba(100, 255, 218, 0.15); }
+        .activity-btn:active { transform: translateX(2px) scale(0.98); }
+        .activity-btn .act-name { font-weight: bold; font-size: 1.02em; }
+        .activity-btn .act-desc { color: #888; margin: 3px 0; }
+        .activity-btn .act-effects { color: #64ffda; font-size: 0.9em; }
+        .quit-btn { background: #2a1a1a; border-color: #5a2a2a; color: #f44336; }
+        .quit-btn:hover { background: #3a1b1b; border-color: #f44336; box-shadow: -4px 0 15px rgba(244, 67, 54, 0.15); }
+        .response-btn { display: block; width: 100%; text-align: left; background: #1e2d4a; color: #e0e0e0; border: 1px solid #3a3a5e; border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; cursor: pointer; font-family: monospace; font-size: 0.95em; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+        .response-btn:hover { background: #2a3d5e; border-color: #64ffda; transform: translateX(4px); box-shadow: -4px 0 12px rgba(100, 255, 218, 0.1); }
+        .response-btn:active { transform: translateX(2px) scale(0.98); }
+        .primary-btn { background: #64ffda; color: #0d1117; border: none; padding: 12px 32px; border-radius: 8px; font-size: 1.1em; cursor: pointer; font-family: Georgia, serif; font-weight: bold; transition: all 0.25s; display: block; margin: 16px auto; }
+        .primary-btn:hover { background: #4dd0b8; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(100, 255, 218, 0.4); }
+        .primary-btn:active { transform: translateY(0) scale(0.97); }
+        .secondary-btn { background: #16213e; color: #64ffda; border: 1px solid #2a4a5e; padding: 10px 24px; border-radius: 8px; font-size: 0.95em; cursor: pointer; font-family: monospace; transition: all 0.25s; display: inline-block; margin: 8px; }
+        .secondary-btn:hover { background: #1e2d4a; border-color: #64ffda; }
+        .next-btn { background: #2a2a4e; color: #64ffda; border: 1px solid #64ffda; padding: 10px 28px; border-radius: 8px; font-size: 1em; cursor: pointer; font-family: monospace; margin: 16px auto; display: block; transition: all 0.25s; }
+        .next-btn:hover { background: #1e2d4a; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(100, 255, 218, 0.3); }
+        .next-btn:active { transform: translateY(0) scale(0.97); }
+        .pace-btn { display: inline-block; background: #16213e; color: #e0e0e0; border: 1px solid #2a2a4e; border-radius: 8px; padding: 10px 16px; margin: 4px; cursor: pointer; font-family: monospace; font-size: 0.9em; transition: all 0.25s; text-align: center; min-width: 140px; }
+        .pace-btn:hover { background: #1e2d4a; border-color: #64ffda; transform: translateY(-2px); }
+        .pace-btn:active { transform: translateY(0) scale(0.97); }
+        .pace-label { font-weight: bold; display: block; }
+        .pace-detail { color: #888; font-size: 0.85em; }
+
+        .name-input { background: #16213e; border: 1px solid #3a3a5e; color: #e0e0e0; padding: 12px 16px; border-radius: 8px; font-size: 1.1em; width: 100%; max-width: 300px; margin: 16px auto; display: block; text-align: center; font-family: Georgia, serif; transition: border-color 0.3s, box-shadow 0.3s; }
+        .name-input:focus { outline: none; border-color: #64ffda; box-shadow: 0 0 15px rgba(100, 255, 218, 0.2); }
+        .journal-input { background: #16213e; border: 1px solid #3a3a5e; color: #e0e0e0; padding: 12px 16px; border-radius: 8px; font-size: 1em; width: 100%; min-height: 80px; margin: 12px 0; font-family: Georgia, serif; resize: vertical; transition: border-color 0.3s, box-shadow 0.3s; }
+        .journal-input:focus { outline: none; border-color: #64ffda; box-shadow: 0 0 15px rgba(100, 255, 218, 0.2); }
+
+        .win-screen { background: linear-gradient(135deg, #1b5e20, #2e7d32); padding: 40px; border-radius: 16px; text-align: center; position: relative; overflow: hidden; }
+        .win-screen::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(ellipse at center, rgba(255,255,255,0.08) 0%, transparent 70%); animation: introGlow 4s ease-in-out infinite; pointer-events: none; }
+        .win-screen h1 { color: #a5d6a7; font-size: 2.5em; margin-bottom: 16px; position: relative; }
+        .win-screen p { font-size: 1.1em; line-height: 1.7; position: relative; }
+        .win-screen .quote { color: #c8e6c9; margin-top: 20px; font-style: italic; }
+        .gameover-screen { background: linear-gradient(135deg, #1a1a2e, #16213e); padding: 40px; border-radius: 16px; text-align: center; }
+        .gameover-screen h2 { color: #64ffda; margin-bottom: 12px; }
+        .gameover-screen .quote { color: #b0bec5; margin-top: 16px; font-style: italic; }
+        .journal-review h3 { color: #64ffda; margin-bottom: 12px; }
+        .journal-entry { margin-bottom: 12px; padding: 10px; background: #16213e; border-radius: 8px; }
+        .journal-entry .je-day { color: #888; font-size: 0.9em; }
+        .journal-entry .je-prompt { color: #64ffda; font-style: italic; }
+
+        .fade-in { animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .narrative { font-style: italic; color: #b0bec5; line-height: 1.6; margin: 8px 0; }
+        .location-name { color: #ff9800; font-weight: bold; }
+        .companion-name { color: #bb86fc; font-weight: bold; }
+
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: linear-gradient(135deg, #1b3a1b, #2e7d32); color: #a5d6a7; padding: 12px 24px; border-radius: 12px; font-family: Georgia, serif; font-size: 1.1em; z-index: 2000; pointer-events: none; box-shadow: 0 8px 30px rgba(76, 175, 80, 0.4); animation: toastIn 3s ease forwards; }
+        @keyframes toastIn { 0% { transform: translateX(-50%) translateY(-100px); opacity: 0; } 15% { transform: translateX(-50%) translateY(0); opacity: 1; } 85% { transform: translateX(-50%) translateY(0); opacity: 1; } 100% { transform: translateX(-50%) translateY(-100px); opacity: 0; } }
+        .toast-setback { background: linear-gradient(135deg, #3a1b1b, #5a2a2a); color: #ef9a9a; box-shadow: 0 8px 30px rgba(244, 67, 54, 0.3); }
+        .toast-milestone { background: linear-gradient(135deg, #2d1b69, #4a148c); color: #ce93d8; box-shadow: 0 8px 30px rgba(187, 134, 252, 0.4); }
+
+        /* ── AI Chat Panel ── */
+        .ai-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 3000; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, #1b2a3a, #16213e); border: 2px solid #64ffda; color: #64ffda; font-size: 1.5em; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(100, 255, 218, 0.3); transition: all 0.3s; }
+        .ai-toggle:hover { transform: scale(1.1); box-shadow: 0 6px 30px rgba(100, 255, 218, 0.5); }
+        .ai-toggle.has-new { animation: aiPulse 2s ease-in-out infinite; }
+        @keyframes aiPulse { 0%, 100% { box-shadow: 0 4px 20px rgba(100, 255, 218, 0.3); } 50% { box-shadow: 0 4px 30px rgba(100, 255, 218, 0.7), 0 0 60px rgba(100, 255, 218, 0.2); } }
+        .ai-badge { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #ff9800; color: #0d1117; font-size: 0.55em; font-weight: bold; display: none; align-items: center; justify-content: center; }
+        .ai-toggle.has-new .ai-badge { display: flex; }
+        .ai-panel { position: fixed; bottom: 86px; right: 20px; z-index: 2999; width: 360px; max-height: 520px; background: #0d1117; border: 1px solid #1e3a5f; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.6), 0 0 20px rgba(100, 255, 218, 0.1); transform: translateY(20px) scale(0.95); opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .ai-panel.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
+        .ai-panel-header { background: linear-gradient(135deg, #16213e, #1b2a3a); padding: 14px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #1e3a5f; }
+        .ai-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #64ffda, #4dd0b8); display: flex; align-items: center; justify-content: center; font-size: 1.1em; flex-shrink: 0; }
+        .ai-header-info h4 { color: #64ffda; font-size: 0.95em; margin: 0; font-family: monospace; }
+        .ai-header-info span { color: #888; font-size: 0.75em; font-family: monospace; }
+        .ai-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #4CAF50; margin-left: auto; animation: statusBlink 3s ease-in-out infinite; }
+        @keyframes statusBlink { 0%, 90%, 100% { opacity: 1; } 95% { opacity: 0.3; } }
+        .ai-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; max-height: 360px; min-height: 200px; scrollbar-width: thin; scrollbar-color: #1e3a5f #0d1117; }
+        .ai-messages::-webkit-scrollbar { width: 6px; }
+        .ai-messages::-webkit-scrollbar-track { background: #0d1117; }
+        .ai-messages::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 3px; }
+        .ai-msg { padding: 10px 14px; border-radius: 12px; font-size: 0.88em; line-height: 1.5; font-family: monospace; max-width: 95%; animation: msgSlide 0.3s ease-out; }
+        @keyframes msgSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .ai-msg.ai { background: #16213e; color: #c8d6e5; border-left: 3px solid #64ffda; align-self: flex-start; }
+        .ai-msg.ai .ai-msg-label { color: #64ffda; font-size: 0.8em; font-weight: bold; margin-bottom: 4px; display: block; }
+        .ai-msg.user { background: #1b3a1b; color: #c8e6c9; border-right: 3px solid #4CAF50; align-self: flex-end; text-align: right; }
+        .ai-msg .ai-highlight { color: #64ffda; font-weight: bold; }
+        .ai-msg .ai-warn { color: #FFC107; font-weight: bold; }
+        .ai-msg .ai-danger { color: #f44336; font-weight: bold; }
+        .ai-msg .ai-good { color: #4CAF50; font-weight: bold; }
+        .ai-typing { padding: 10px 14px; align-self: flex-start; display: flex; gap: 4px; }
+        .ai-typing span { width: 6px; height: 6px; border-radius: 50%; background: #64ffda; opacity: 0.4; animation: typingDot 1.2s ease-in-out infinite; }
+        .ai-typing span:nth-child(2) { animation-delay: 0.2s; }
+        .ai-typing span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typingDot { 0%, 60%, 100% { opacity: 0.4; transform: scale(1); } 30% { opacity: 1; transform: scale(1.3); } }
+        .ai-input-area { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid #1e3a5f; background: #0a0e14; }
+        .ai-input { flex: 1; background: #16213e; border: 1px solid #1e3a5f; color: #e0e0e0; padding: 8px 12px; border-radius: 8px; font-size: 0.85em; font-family: monospace; transition: border-color 0.3s; }
+        .ai-input:focus { outline: none; border-color: #64ffda; }
+        .ai-input::placeholder { color: #555; }
+        .ai-send { background: #64ffda; color: #0d1117; border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: bold; font-size: 0.85em; transition: all 0.2s; }
+        .ai-send:hover { background: #4dd0b8; transform: scale(1.05); }
+
+        /* ── Music Toggle ── */
+        .music-toggle { position: fixed; bottom: 20px; right: 86px; z-index: 3000; width: 40px; height: 40px; border-radius: 50%; background: #16213e; border: 1px solid #2a4a5e; color: #888; font-size: 1.1em; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .music-toggle:hover { border-color: #64ffda; color: #64ffda; }
+        .music-toggle.active { color: #64ffda; border-color: #64ffda; }
+
+        @media (max-width: 500px) {
+            .ai-panel { width: calc(100vw - 24px); right: 12px; bottom: 78px; max-height: 400px; }
+            .ai-toggle { bottom: 14px; right: 14px; width: 48px; height: 48px; font-size: 1.3em; }
+            .music-toggle { bottom: 14px; right: 72px; width: 36px; height: 36px; }
+        }
+    </style>
+</head>
+<body>
+<div id="weather-overlay"></div>
+<div id="ambient-particles"></div>
+<div id="particle-container"></div>
+<div id="game"></div>
+
+<button class="music-toggle" id="music-toggle" title="Toggle Music">🔇</button>
+<button class="ai-toggle" id="ai-toggle" title="HoldingSpace AI Advisor">🤖<span class="ai-badge" id="ai-badge">!</span></button>
+<div class="ai-panel" id="ai-panel">
+    <div class="ai-panel-header">
+        <div class="ai-avatar">🤖</div>
+        <div class="ai-header-info"><h4>HoldingSpace AI</h4><span>Your trail advisor</span></div>
+        <div class="ai-status-dot"></div>
+    </div>
+    <div class="ai-messages" id="ai-messages"></div>
+    <div class="ai-input-area">
+        <input type="text" class="ai-input" id="ai-input" placeholder="Ask me anything..." maxlength="200">
+        <button class="ai-send" id="ai-send">→</button>
+    </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// SOUND ENGINE
+// ══════════════════════════════════════════════
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+document.addEventListener('click', () => { if (!audioCtx) audioCtx = new AudioCtx(); if (audioCtx.state === 'suspended') audioCtx.resume(); }, { once: false });
+function ensureAudio() { if (!audioCtx) audioCtx = new AudioCtx(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+
+function playTone(freq, duration, type = 'sine', volume = 0.15, detune = 0) {
+    if (!audioCtx) return; ensureAudio();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; o.detune.value = detune;
+    g.gain.setValueAtTime(volume, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + duration);
+}
+function playChord(freqs, dur, type = 'sine', vol = 0.08) { freqs.forEach((f, i) => setTimeout(() => playTone(f, dur, type, vol), i * 30)); }
+
+const SFX = {
+    click() { playTone(800, 0.08, 'sine', 0.1); playTone(1200, 0.06, 'sine', 0.05); },
+    positive() { playTone(523, 0.15, 'sine', 0.12); setTimeout(() => playTone(659, 0.15, 'sine', 0.12), 100); setTimeout(() => playTone(784, 0.2, 'sine', 0.12), 200); },
+    boost() { playChord([523, 659, 784], 0.5, 'sine', 0.08); setTimeout(() => playTone(1047, 0.4, 'sine', 0.06), 150); },
+    setback() { playTone(300, 0.3, 'triangle', 0.1); setTimeout(() => playTone(250, 0.4, 'triangle', 0.08), 150); },
+    milestone() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 0.3, 'sine', 0.1), i * 120)); setTimeout(() => playChord([523, 659, 784, 1047], 0.8, 'sine', 0.06), 500); },
+    companion() { playTone(440, 0.2, 'sine', 0.08); setTimeout(() => playTone(554, 0.25, 'sine', 0.08), 120); setTimeout(() => playTone(659, 0.3, 'sine', 0.08), 240); },
+    unlock() { [392, 523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 0.15 + (i === 3 ? 0.15 : 0), 'sine', 0.1 + (i === 3 ? 0.02 : 0)), i * 100)); setTimeout(() => playChord([523, 784, 1047], 0.6, 'sine', 0.06), 450); },
+    challenge() { playTone(220, 0.3, 'sawtooth', 0.06); setTimeout(() => playTone(262, 0.4, 'triangle', 0.08), 400); },
+    challengeWin() { [392, 523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 0.25, 'sine', 0.1), i * 100)); setTimeout(() => playChord([523, 784, 1047], 0.8, 'sine', 0.07), 550); },
+    challengeFail() { playTone(330, 0.3, 'triangle', 0.1); setTimeout(() => playTone(262, 0.5, 'triangle', 0.08), 400); },
+    journal() { playTone(523, 0.2, 'sine', 0.06); setTimeout(() => playTone(784, 0.15, 'sine', 0.04), 300); },
+    hopeLow() { playTone(200, 0.5, 'sine', 0.08); setTimeout(() => playTone(180, 0.6, 'sine', 0.06), 400); },
+    victory() { [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 0.3, 'sine', 0.12), i * 180)); setTimeout(() => playChord([523, 659, 784, 1047], 1.2, 'sine', 0.06), 7 * 180); },
+    gameOver() { [392, 349, 330, 262].forEach((f, i) => setTimeout(() => playTone(f, 0.4 + i * 0.1, 'sine', 0.1), i * 300)); },
+    newDay() { playTone(440, 0.12, 'sine', 0.06); setTimeout(() => playTone(554, 0.15, 'sine', 0.06), 80); },
+    supplyGain() { playTone(660, 0.12, 'sine', 0.08); setTimeout(() => playTone(880, 0.15, 'sine', 0.06), 80); },
+    supplyLoss() { playTone(350, 0.2, 'triangle', 0.08); setTimeout(() => playTone(300, 0.25, 'triangle', 0.06), 120); },
+    trailAdvance() { [440, 554, 660, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.15 + i * 0.05, 'sine', 0.08 + (i === 3 ? 0.02 : 0)), i * 100 + (i === 3 ? 50 : 0))); },
+    intro() { [262, 330, 392, 523].forEach((f, i) => setTimeout(() => playTone(f, 0.6, 'sine', 0.05), i * 400)); },
+    weather(type) {
+        if (type === 'storm') { playTone(60, 1, 'sawtooth', 0.03); setTimeout(() => playTone(80, 0.5, 'sawtooth', 0.02), 500); }
+        else if (type === 'rain') playTone(200, 0.3, 'triangle', 0.02);
+    }
+};
+
+// ══════════════════════════════════════════════
+// AMBIENT MUSIC ENGINE
+// ══════════════════════════════════════════════
+const AMBIENT = {
+    playing: false, stopping: false,
+    oscs: [], lfos: [], gains: [], filter: null, masterGain: null,
+    currentPalette: null, baseCutoff: 400,
+    palettes: {
+        "Rock Bottom":          { notes: [110, 138.59, 165],       cutoff: 250, type: 'triangle' },
+        "The First Step Clinic": { notes: [146.83, 174.61, 220],   cutoff: 450, type: 'sine' },
+        "Reflection River":     { notes: [164.81, 196, 246.94],    cutoff: 500, type: 'sine' },
+        "Companion's Crossing": { notes: [196, 246.94, 293.66],    cutoff: 650, type: 'sine' },
+        "Anxiety Pass":         { notes: [130.81, 138.59, 185],    cutoff: 300, type: 'triangle' },
+        "The Quiet Forest":     { notes: [220, 277.18, 329.63],    cutoff: 800, type: 'sine' },
+        "Setback Swamp":        { notes: [116.54, 138.59, 155.56], cutoff: 320, type: 'triangle' },
+        "Hope's Ridge":         { notes: [293.66, 369.99, 440],    cutoff: 900, type: 'sine' },
+        "The Last Mile":        { notes: [329.63, 415.3, 493.88],  cutoff: 1000, type: 'sine' },
+        "Thriving":             { notes: [349.23, 440, 523.25],    cutoff: 1200, type: 'sine' },
+    },
+
+    _cleanup() {
+        this.oscs.forEach(o => { try { o.stop(); } catch(e) {} });
+        this.lfos.forEach(o => { try { o.stop(); } catch(e) {} });
+        this.oscs = []; this.lfos = []; this.gains = [];
+        if (this.masterGain) { try { this.masterGain.disconnect(); } catch(e) {} }
+        if (this.filter) { try { this.filter.disconnect(); } catch(e) {} }
+        this.masterGain = null; this.filter = null;
+        this.playing = false; this.stopping = false;
+    },
+
+    start(locName) {
+        if (this.playing || this.stopping) return;
+        ensureAudio();
+        if (!audioCtx) return;
+
+        const p = this.palettes[locName] || this.palettes["Rock Bottom"];
+        this.currentPalette = p;
+        this.baseCutoff = p.cutoff;
+
+        // Master gain -> destination
+        this.masterGain = audioCtx.createGain();
+        this.masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        this.masterGain.connect(audioCtx.destination);
+
+        // Lowpass filter -> master
+        this.filter = audioCtx.createBiquadFilter();
+        this.filter.type = 'lowpass';
+        this.filter.Q.value = 0.7;
+        this.filter.frequency.value = p.cutoff;
+        this.filter.connect(this.masterGain);
+
+        // Create pad voices with slow LFO modulation for movement
+        for (let i = 0; i < p.notes.length; i++) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = p.type;
+            osc.frequency.value = p.notes[i];
+            // Slight detuning between voices for width
+            osc.detune.value = (i - 1) * 6;
+            gain.gain.value = 0.02;
+            osc.connect(gain);
+            gain.connect(this.filter);
+            osc.start();
+            this.oscs.push(osc);
+            this.gains.push(gain);
+
+            // LFO on each voice for gentle movement (slow tremolo)
+            const lfo = audioCtx.createOscillator();
+            const lfoGain = audioCtx.createGain();
+            lfo.type = 'sine';
+            lfo.frequency.value = 0.15 + i * 0.08; // different rates per voice
+            lfoGain.gain.value = 0.008; // subtle volume wobble
+            lfo.connect(lfoGain);
+            lfoGain.connect(gain.gain);
+            lfo.start();
+            this.lfos.push(lfo);
+        }
+
+        // Slow LFO on filter cutoff for gentle brightness sweep
+        const filterLfo = audioCtx.createOscillator();
+        const filterLfoGain = audioCtx.createGain();
+        filterLfo.type = 'sine';
+        filterLfo.frequency.value = 0.05; // very slow sweep
+        filterLfoGain.gain.value = p.cutoff * 0.15; // sweep range ~15% of cutoff
+        filterLfo.connect(filterLfoGain);
+        filterLfoGain.connect(this.filter.frequency);
+        filterLfo.start();
+        this.lfos.push(filterLfo);
+
+        // Fade in over 3 seconds
+        this.masterGain.gain.linearRampToValueAtTime(1, audioCtx.currentTime + 3);
+        this.playing = true;
+    },
+
+    updateLocation(locName) {
+        if (!this.playing || !this.filter || !audioCtx) return;
+        const p = this.palettes[locName] || this.palettes["Rock Bottom"];
+        this.currentPalette = p;
+        this.baseCutoff = p.cutoff;
+        const t = audioCtx.currentTime;
+        // Crossfade filter cutoff
+        this.filter.frequency.cancelScheduledValues(t);
+        this.filter.frequency.setValueAtTime(this.filter.frequency.value, t);
+        this.filter.frequency.linearRampToValueAtTime(p.cutoff, t + 3);
+        // Crossfade oscillator pitches
+        this.oscs.forEach((o, i) => {
+            if (p.notes[i]) {
+                o.frequency.cancelScheduledValues(t);
+                o.frequency.setValueAtTime(o.frequency.value, t);
+                o.frequency.linearRampToValueAtTime(p.notes[i], t + 3);
+            }
+            o.type = p.type;
+        });
+    },
+
+    updateMood(moodVal) {
+        if (!this.filter || !audioCtx || !this.currentPalette) return;
+        // Mood adds brightness: 0-100 maps to 0-200Hz boost on top of palette base
+        const target = this.baseCutoff + (moodVal / 100) * 200;
+        const t = audioCtx.currentTime;
+        this.filter.frequency.cancelScheduledValues(t);
+        this.filter.frequency.setValueAtTime(this.filter.frequency.value, t);
+        this.filter.frequency.linearRampToValueAtTime(target, t + 1.5);
+    },
+
+    stop() {
+        if (!this.playing || this.stopping) return;
+        this.stopping = true;
+        if (this.masterGain && audioCtx) {
+            const t = audioCtx.currentTime;
+            this.masterGain.gain.cancelScheduledValues(t);
+            this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, t);
+            this.masterGain.gain.linearRampToValueAtTime(0, t + 1.5);
+            setTimeout(() => this._cleanup(), 1600);
+        } else {
+            this._cleanup();
+        }
+    },
+
+    toggle() {
+        if (this.playing) { this.stop(); return false; }
+        else if (P) { this.start(currentLocation().name); return true; }
+        return false;
+    }
+};
+
+// ══════════════════════════════════════════════
+// PARTICLE SYSTEM
+// ══════════════════════════════════════════════
+const $particles = document.getElementById('particle-container');
+function spawnParticleBurst(x, y, count, colors, size = 8) {
+    for (let i = 0; i < count; i++) {
+        const el = document.createElement('div'); el.className = 'burst-particle';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const dist = 60 + Math.random() * 80;
+        el.style.cssText = `left:${x}px;top:${y}px;width:${size + Math.random() * size}px;height:${size + Math.random() * size}px;background:${colors[i % colors.length]};--tx:${Math.cos(angle) * dist}px;--ty:${Math.sin(angle) * dist}px;`;
+        $particles.appendChild(el); setTimeout(() => el.remove(), 1000);
+    }
+}
+function spawnEmojiFloat(x, y, emoji) {
+    const el = document.createElement('div'); el.className = 'emoji-float'; el.textContent = emoji;
+    el.style.left = x + (Math.random() - 0.5) * 40 + 'px'; el.style.top = y + 'px';
+    $particles.appendChild(el); setTimeout(() => el.remove(), 2000);
+}
+function spawnEmojiRain(emojis, count = 12) { for (let i = 0; i < count; i++) setTimeout(() => spawnEmojiFloat(Math.random() * window.innerWidth, window.innerHeight * 0.3 + Math.random() * 200, emojis[i % emojis.length]), i * 150); }
+function spawnConfetti(count = 60) {
+    const colors = ['#ff6b6b', '#ffd93d', '#6bff6b', '#6be0ff', '#bb86fc', '#ff86c8', '#64ffda', '#ff9800'];
+    for (let i = 0; i < count; i++) setTimeout(() => {
+        const el = document.createElement('div'); el.className = 'confetti';
+        const dur = 2 + Math.random() * 3;
+        el.style.cssText = `left:${Math.random() * window.innerWidth}px;top:-10px;width:${6 + Math.random() * 8}px;height:${6 + Math.random() * 8}px;background:${colors[Math.floor(Math.random() * colors.length)]};border-radius:${Math.random() > 0.5 ? '50%' : '2px'};animation-duration:${dur}s;`;
+        $particles.appendChild(el); setTimeout(() => el.remove(), dur * 1000);
+    }, i * 40);
+}
+function initAmbientParticles() {
+    const c = document.getElementById('ambient-particles'); c.innerHTML = '';
+    const colors = ['rgba(100,255,218,0.3)', 'rgba(187,134,252,0.2)', 'rgba(255,152,0,0.2)', 'rgba(76,175,80,0.2)'];
+    for (let i = 0; i < 15; i++) { const p = document.createElement('div'); p.className = 'ambient-particle'; const s = 3 + Math.random() * 5;
+        p.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;background:${colors[Math.floor(Math.random() * colors.length)]};animation-duration:${10 + Math.random() * 20}s;animation-delay:${Math.random() * 15}s;`;
+        c.appendChild(p); }
+}
+
+// ══════════════════════════════════════════════
+// WEATHER SYSTEM
+// ══════════════════════════════════════════════
+const WEATHER_TYPES = ['clear', 'cloudy', 'rain', 'storm', 'fog', 'snow', 'sunny'];
+const WEATHER_BY_LOC = {
+    "Rock Bottom": ['cloudy', 'rain', 'cloudy', 'rain', 'fog'],
+    "The First Step Clinic": ['cloudy', 'cloudy', 'clear', 'rain', 'sunny'],
+    "Reflection River": ['fog', 'rain', 'cloudy', 'fog', 'rain'],
+    "Companion's Crossing": ['sunny', 'clear', 'cloudy', 'sunny', 'clear'],
+    "Anxiety Pass": ['storm', 'fog', 'storm', 'cloudy', 'fog'],
+    "The Quiet Forest": ['sunny', 'clear', 'rain', 'sunny', 'clear', 'sunny'],
+    "Setback Swamp": ['rain', 'storm', 'fog', 'rain', 'cloudy'],
+    "Hope's Ridge": ['sunny', 'clear', 'sunny', 'clear', 'sunny'],
+    "The Last Mile": ['sunny', 'clear', 'sunny', 'clear', 'sunny'],
+    "Thriving": ['sunny', 'sunny', 'clear', 'sunny', 'sunny'],
+};
+const WEATHER_ICONS = { clear: '🌤️', cloudy: '☁️', rain: '🌧️', storm: '⛈️', fog: '🌫️', snow: '🌨️', sunny: '☀️' };
+const WEATHER_FLAVOR = {
+    clear: ["The sky is open and bright.", "A clear day stretches ahead."],
+    cloudy: ["Grey clouds hang low overhead.", "The sky is overcast, but not threatening."],
+    rain: ["Rain taps gently on the leaves around you.", "The rain is steady today — soothing, almost."],
+    storm: ["Thunder rumbles in the distance.", "Lightning cracks the sky. The storm mirrors something inside you."],
+    fog: ["Thick fog wraps around everything.", "You can barely see the path ahead through the mist."],
+    snow: ["Soft snow drifts down silently.", "The world is hushed under a blanket of white."],
+    sunny: ["Warm sunlight falls across the trail.", "The sun is shining. It feels like a gift."],
+};
+const WEATHER_EFFECTS = { clear: {}, cloudy: { Mood: -1 }, rain: { Mood: -2, Energy: -1 }, storm: { Mood: -3, Energy: -2 }, fog: { Energy: -1 }, snow: { Energy: -1, Mood: 1 }, sunny: { Mood: 2, Energy: 1 } };
+
+function rollWeather(locName) {
+    const pool = WEATHER_BY_LOC[locName] || ['clear', 'cloudy', 'sunny'];
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+function setWeatherOverlay(type) {
+    const el = document.getElementById('weather-overlay');
+    el.className = '';
+    if (type === 'rain') el.className = 'weather-rain';
+    else if (type === 'storm') el.className = 'weather-storm';
+    else if (type === 'fog') el.className = 'weather-fog';
+    else if (type === 'snow') el.className = 'weather-snow';
+    else if (type === 'sunny') el.className = 'weather-sunny';
+}
+
+// ══════════════════════════════════════════════
+// SAVE SYSTEM
+// ══════════════════════════════════════════════
+function saveGame() { if (P) localStorage.setItem('holdingspace_save', JSON.stringify(P)); }
+function loadGame() { try { const d = localStorage.getItem('holdingspace_save'); return d ? JSON.parse(d) : null; } catch(e) { return null; } }
+function deleteSave() { localStorage.removeItem('holdingspace_save'); }
+function hasSave() { return !!localStorage.getItem('holdingspace_save'); }
+// Save trail messages left by player
+function savePlayerMessages(msgs) { localStorage.setItem('holdingspace_messages', JSON.stringify(msgs)); }
+function loadPlayerMessages() { try { const d = localStorage.getItem('holdingspace_messages'); return d ? JSON.parse(d) : []; } catch(e) { return []; } }
+
+// ══════════════════════════════════════════════
+// TOAST & HELPERS
+// ══════════════════════════════════════════════
+const ENCOURAGEMENTS = ["You're doing amazing!", "Keep going!", "Every step matters!", "You're stronger than you know!", "Look how far you've come!", "That took real courage!", "Proud of you!", "One day at a time!", "You've got this!", "Progress, not perfection!"];
+const SETBACK_ENCOURAGEMENTS = ["Bad days don't erase progress.", "This too shall pass.", "Setbacks are setups for comebacks.", "Be gentle with yourself.", "It's okay to not be okay.", "Tomorrow is a new day.", "You're still on the trail.", "Rest if you must, but don't quit."];
+function showToast(message, type = '') { const el = document.createElement('div'); el.className = `toast ${type}`; el.textContent = message; document.body.appendChild(el); setTimeout(() => el.remove(), 3100); }
+function staggerCards() { requestAnimationFrame(() => { document.querySelectorAll('.card, .trail-map, .status-panel').forEach((c, i) => { c.classList.add('slide-in'); c.style.animationDelay = `${i * 0.08}s`; }); }); }
+function typewriter(el, text, speed = 25) { el.textContent = ''; el.classList.add('typewriter'); let i = 0; function t() { if (i < text.length) { el.textContent += text.charAt(i); i++; setTimeout(t, speed); } else el.classList.remove('typewriter'); } t(); }
+function applyTypewriter() { document.querySelectorAll('.narrative[data-tw]').forEach(el => typewriter(el, el.getAttribute('data-tw'), 20)); }
+
+// ══════════════════════════════════════════════
+// TRAIL MESSAGES (Dark Souls style)
+// ══════════════════════════════════════════════
+const TRAIL_MESSAGES = [
+    { loc: 0, author: "Anonymous", text: "Day 1. I almost didn't start. Glad I did.", likes: 47 },
+    { loc: 0, author: "K.", text: "Rock bottom is a foundation, not a grave.", likes: 203 },
+    { loc: 0, author: "Someone who made it", text: "I was here once. Keep walking.", likes: 156 },
+    { loc: 0, author: "First-timer", text: "Getting out of bed IS the first step.", likes: 88 },
+    { loc: 1, author: "R.", text: "The hardest part was walking through that door.", likes: 312 },
+    { loc: 1, author: "Day 5 traveler", text: "Therapy isn't weakness. It's the bravest thing I ever did.", likes: 189 },
+    { loc: 1, author: "M.", text: "The receptionist smiled at me. I cried in my car after.", likes: 94 },
+    { loc: 2, author: "River crosser", text: "The water was loud. I was louder.", likes: 145 },
+    { loc: 2, author: "J.", text: "I built a raft. It wasn't perfect. It was enough.", likes: 112 },
+    { loc: 2, author: "Second attempt", text: "Failed the crossing first time. Came back stronger.", likes: 76 },
+    { loc: 3, author: "Maya's friend", text: "I didn't think anyone would understand. I was wrong.", likes: 267 },
+    { loc: 3, author: "L.", text: "Asking for company was harder than walking alone. Worth it.", likes: 198 },
+    { loc: 4, author: "Anxious traveler", text: "The fog lies. Keep breathing, keep stepping.", likes: 321 },
+    { loc: 4, author: "Through the pass", text: "My heart was pounding. I made it anyway.", likes: 244 },
+    { loc: 4, author: "A.", text: "The voice in the wind isn't real. You are.", likes: 167 },
+    { loc: 5, author: "Forest dweller", text: "I stayed an extra day. The silence healed something.", likes: 289 },
+    { loc: 5, author: "Peaceful", text: "First time I felt okay being still.", likes: 134 },
+    { loc: 6, author: "Swamp survivor", text: "Old habits pulled hard. New habits pulled harder.", likes: 356 },
+    { loc: 6, author: "S.", text: "The mud remembers your footprints. Leave new ones.", likes: 178 },
+    { loc: 6, author: "Almost quit", text: "I almost turned back here. So glad I didn't.", likes: 223 },
+    { loc: 7, author: "Summit viewer", text: "From up here I could see everything I survived.", likes: 412 },
+    { loc: 7, author: "Crying at sunrise", text: "I didn't know I could feel this much hope.", likes: 298 },
+    { loc: 8, author: "Almost there", text: "I caught myself humming. When did I start doing that?", likes: 189 },
+    { loc: 8, author: "Last mile walker", text: "The person I'm becoming would be proud of who I was.", likes: 345 },
+    { loc: 9, author: "Thriving", text: "I'm not perfect. I'm at peace. That's better.", likes: 567 },
+];
+
+function getTrailMessages(locIdx) {
+    const builtin = TRAIL_MESSAGES.filter(m => m.loc === locIdx);
+    const player = loadPlayerMessages().filter(m => m.loc === locIdx);
+    const all = [...builtin, ...player].sort(() => Math.random() - 0.5);
+    return all.slice(0, 2);
+}
+function trailMessageHTML(locIdx) {
+    const msgs = getTrailMessages(locIdx);
+    if (msgs.length === 0) return '';
+    let html = `<div class="card" style="padding:14px;"><p style="color:#555;font-size:0.8em;margin-bottom:8px;font-family:monospace;">📜 Messages from other travelers:</p>`;
+    for (const m of msgs) {
+        html += `<div class="trail-msg-card"><div class="msg-text">"${m.text}"</div><div class="msg-author">— ${m.author}${m.likes ? ` · ❤️ ${m.likes}` : ''}</div></div>`;
+    }
+    html += `</div>`;
+    return html;
+}
+
+// ══════════════════════════════════════════════
+// MENTAL HEALTH RESOURCES
+// ══════════════════════════════════════════════
+function resourcesHTML() {
+    return `<div class="resources-card">
+        <h3>💚 Real-World Resources</h3>
+        <p>If this game resonated with you, know that the trail exists in real life too. You don't have to walk it alone.</p>
+        <a class="resource-link" href="https://988lifeline.org" target="_blank" rel="noopener">📞 988 Suicide & Crisis Lifeline — Call or text 988</a>
+        <a class="resource-link" href="https://www.crisistextline.org" target="_blank" rel="noopener">💬 Crisis Text Line — Text HOME to 741741</a>
+        <a class="resource-link" href="https://www.samhsa.gov/find-help/national-helpline" target="_blank" rel="noopener">🏥 SAMHSA Helpline — 1-800-662-4357 (free, 24/7)</a>
+        <a class="resource-link" href="https://findtreatment.gov" target="_blank" rel="noopener">🔍 FindTreatment.gov — Locate services near you</a>
+        <a class="resource-link" href="https://www.nami.org/help" target="_blank" rel="noopener">🤝 NAMI Helpline — 1-800-950-6264</a>
+        <p style="color:#888;font-size:0.85em;margin-top:10px;font-style:italic;">You are not your worst day. Help is real, free, and confidential.</p>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════
+// DATA VISUALIZATION
+// ══════════════════════════════════════════════
+const STAT_COLORS = { Mood: '#ffd93d', Energy: '#4CAF50', "Self-Esteem": '#ff9800', "Social Connection": '#42a5f5', "Coping Skills": '#bb86fc' };
+
+function renderDataViz() {
+    if (!P || !P.history || P.history.length < 2) return '';
+    const W = 660, H = 280, PAD = 40;
+    const days = P.history.length;
+    const xStep = (W - PAD * 2) / Math.max(days - 1, 1);
+
+    let html = `<div class="data-viz-container"><h3>📈 Your Journey — ${days} Days</h3>`;
+    html += `<canvas id="viz-canvas" width="${W}" height="${H}"></canvas>`;
+    html += `<div class="data-viz-legend">`;
+    for (const [stat, color] of Object.entries(STAT_COLORS)) html += `<span><span class="legend-dot" style="background:${color}"></span>${stat}</span>`;
+    html += `</div></div>`;
+    return html;
+}
+
+function drawDataViz() {
+    const canvas = document.getElementById('viz-canvas');
+    if (!canvas || !P || !P.history || P.history.length < 2) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height, PAD = 40;
+    const days = P.history.length;
+    const xStep = (W - PAD * 2) / Math.max(days - 1, 1);
+
+    ctx.clearRect(0, 0, W, H);
+    // Grid
+    ctx.strokeStyle = '#1e3a5f'; ctx.lineWidth = 0.5;
+    for (let v = 0; v <= 100; v += 25) {
+        const y = H - PAD - ((v / 100) * (H - PAD * 2));
+        ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+        ctx.fillStyle = '#555'; ctx.font = '10px monospace'; ctx.fillText(v, 5, y + 4);
+    }
+    // Win threshold
+    ctx.strokeStyle = 'rgba(100,255,218,0.3)'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]);
+    const wy = H - PAD - (0.8 * (H - PAD * 2));
+    ctx.beginPath(); ctx.moveTo(PAD, wy); ctx.lineTo(W - PAD, wy); ctx.stroke();
+    ctx.fillStyle = '#64ffda'; ctx.font = '9px monospace'; ctx.fillText('WIN (80)', W - PAD + 4, wy + 3);
+    ctx.setLineDash([]);
+
+    // Stat lines
+    for (const [stat, color] of Object.entries(STAT_COLORS)) {
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+        P.history.forEach((snap, i) => {
+            const x = PAD + i * xStep;
+            const y = H - PAD - ((snap[stat] / 100) * (H - PAD * 2));
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        // End dot
+        const last = P.history[P.history.length - 1];
+        const lx = PAD + (days - 1) * xStep;
+        const ly = H - PAD - ((last[stat] / 100) * (H - PAD * 2));
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    // Day labels
+    ctx.fillStyle = '#555'; ctx.font = '9px monospace';
+    const step = Math.max(1, Math.floor(days / 10));
+    for (let i = 0; i < days; i += step) ctx.fillText(`D${i + 1}`, PAD + i * xStep - 8, H - 10);
+}
+
+// ══════════════════════════════════════════════
+// DATA — Trail, Companions, Activities, Events
+// ══════════════════════════════════════════════
+const TRAIL = [
+    { name: "Rock Bottom", icon: "🏚️", description: "The starting point.", dayRange: [1, 3],
+      flavor: ["The walls of your apartment feel like they're closing in.", "You stare at the ceiling for what feels like hours.", "Getting out of bed took everything you had today."] },
+    { name: "The First Step Clinic", icon: "🏥", description: "A small community clinic.", dayRange: [4, 7],
+      flavor: ["The waiting room smells like coffee and hand sanitizer.", "You fill out forms and realize you've never described your feelings on paper before.", "The receptionist smiles at you. It helps more than you expected."],
+      arrival: "You push open the clinic door. Inside it's warm, quiet. A poster on the wall reads: 'You are not your worst day.' You sign in.", unlock: "therapy" },
+    { name: "Reflection River", icon: "🌊", description: "The current is your own thoughts.", dayRange: [8, 11],
+      flavor: ["The river is wide today. Your thoughts feel loud.", "You sit by the water and watch the current carry leaves downstream.", "The sound of the river drowns out everything else for a while."],
+      arrival: "You arrive at Reflection River. The water is deep and moving fast — like the thoughts in your head. There's no bridge.", challenge: "river" },
+    { name: "Companion's Crossing", icon: "🤝", description: "People here understand.", dayRange: [12, 16],
+      flavor: ["Someone at the coffee shop nods at you like they know.", "You hear laughter and realize you want to be part of it.", "A stranger holds the door open and says 'You've got this.'"],
+      arrival: "You reach a small, welcoming town. People here aren't rushing. Some carry the same tired eyes you see in the mirror — but they're smiling anyway.", unlock: "companion" },
+    { name: "Anxiety Pass", icon: "⛰️", description: "The altitude makes your heart race.", dayRange: [17, 21],
+      flavor: ["The path narrows. Your breathing quickens.", "Fog rolls in and you can't see what's ahead.", "Every step forward echoes. You wonder if you should turn back.", "The wind howls through the pass like a voice listing everything you've ever done wrong."],
+      arrival: "The trail leads upward into a narrow mountain pass shrouded in fog. Your chest tightens. This is Anxiety Pass — the only way forward is through.", challenge: "mountain" },
+    { name: "The Quiet Forest", icon: "🌲", description: "The trees absorb sound and worry alike.", dayRange: [22, 26],
+      flavor: ["Sunlight filters through the canopy in golden shafts.", "You find a clearing and sit. Just sit. It's enough.", "A deer watches you from a distance, unafraid.", "The forest smells like pine and rain. You breathe deeply."],
+      arrival: "The pass opens into a vast, quiet forest. The air is soft. For the first time in a while, the noise in your head dims to a whisper.", bonus: { Mood: 5, Energy: 5 } },
+    { name: "Setback Swamp", icon: "🌿", description: "Old patterns try to drag you down.", dayRange: [27, 31],
+      flavor: ["The mud sucks at your boots with every step.", "Something about this place feels familiar — like old habits.", "You see footprints going in circles. Others have been stuck here too.", "The swamp fog makes everything look the same in every direction."],
+      arrival: "The forest thins into marshland. The air is thick and heavy. This is Setback Swamp — where old patterns and dark thoughts try to pull you back.", challenge: "swamp" },
+    { name: "Hope's Ridge", icon: "🌅", description: "You can see how far you've come.", dayRange: [32, 36],
+      flavor: ["From up here, you can see the entire trail behind you.", "The sunrise paints the sky in colors you'd forgotten existed.", "You write your name on a rock and leave it at the summit."],
+      arrival: "You climb to a ridge overlooking the entire valley. Behind you: everything you survived. Ahead: a gentle slope down to the place you've been walking toward.",
+      bonus: { "Self-Esteem": 5, "Coping Skills": 5 }, unlock: "companion2" },
+    { name: "The Last Mile", icon: "🛤️", description: "You can feel the person you're becoming.", dayRange: [37, 42],
+      flavor: ["Your steps feel lighter than they have in weeks.", "You catch yourself humming. When did that start?", "A fellow traveler waves from across the trail. You wave back without hesitation."],
+      arrival: "The trail widens and the air warms. You're close now. Not to a place — to a version of yourself you weren't sure existed." },
+    { name: "Thriving", icon: "🌱", description: "You made it. Not to perfection — to peace.", dayRange: [43, 99], flavor: [], arrival: "" },
+];
+
+const COMPANION_POOL = [
+    { name: "Maya", title: "The Listener", icon: "👩‍🦱", bonus: { "Social Connection": 2 }, affinity: "Social Connection",
+      intro: "Maya sits down next to you at the town square. 'I've walked this trail before,' she says quietly. 'Mind if I walk with you for a while?'",
+      lines: ["Maya squeezes your arm. 'Bad days don't erase good progress.'", "Maya shares a story about her own setback. It helps to know you're not alone.", "Maya laughs at something small. The sound is contagious.", "'You're doing better than you think,' Maya says."],
+      deepLines: ["Maya tells you about her own rock bottom. 'I didn't think I'd ever leave that room,' she says. 'But here I am.'", "Maya cries quietly beside you. 'Sorry,' she says. 'Sometimes the good feelings are overwhelming too.'"],
+      badDay: { text: "Maya is unusually quiet today. She's staring at the ground, not making eye contact.", help: { "Social Connection": 4, Mood: 2 }, ignore: { "Social Connection": -3 } } },
+    { name: "James", title: "The Steady One", icon: "👨‍🦲", bonus: { Energy: 2 }, affinity: "Energy",
+      intro: "A man with kind eyes falls into step beside you. 'Name's James. I'm not much of a talker, but I'm good at showing up. That count for something?'",
+      lines: ["James walks in silence beside you. Sometimes that's enough.", "James hands you a water bottle. 'Basics first,' he says.", "James wakes up early and makes coffee for both of you.", "'One foot, then the other,' James says. 'That's the whole secret.'"],
+      deepLines: ["James talks about his son for the first time. 'He's why I keep walking,' he says.", "'I used to think strength was never showing weakness,' James says. 'I was wrong about a lot of things.'"],
+      badDay: { text: "James is moving slowly today. He keeps rubbing his eyes like he hasn't slept.", help: { Energy: 4, "Social Connection": 2 }, ignore: { Energy: -3 } } },
+    { name: "Ava", title: "The Creative", icon: "👩‍🎨", bonus: { Mood: 2 }, affinity: "Mood",
+      intro: "A woman with paint-stained hands waves you over. 'I'm Ava. I draw things to make sense of them. Want me to teach you?'",
+      lines: ["Ava sketches your portrait. 'You look stronger than yesterday,' she says.", "Ava hums while she walks. The melody sticks in your head — in a good way.", "Ava points out a beautiful cloud formation. You never would've noticed.", "'Create something today,' Ava says. 'Doesn't have to be good. Just yours.'"],
+      deepLines: ["Ava shows you her private sketchbook. Pages of darkness giving way to light. 'This is my trail,' she says.", "Ava paints your name in a dozen colors. 'This is how I see you,' she says. 'Bright.'"],
+      badDay: { text: "Ava hasn't picked up her brushes today. She's just sitting and staring at a blank page.", help: { Mood: 4, "Self-Esteem": 2 }, ignore: { Mood: -3 } } },
+    { name: "Dr. Reeves", title: "The Therapist", icon: "👨‍⚕️", bonus: { "Coping Skills": 2 }, affinity: "Coping Skills",
+      intro: "At the clinic, a calm voice calls your name. 'I'm Dr. Reeves. I'm not here to fix you — you're not broken. I'm here to help you see that.'",
+      lines: ["Dr. Reeves asks a question you weren't expecting. It unlocks something.", "'What would you tell a friend in your situation?' Dr. Reeves asks.", "Dr. Reeves teaches you a new grounding technique.", "'Progress isn't always visible,' Dr. Reeves reminds you. 'But it's real.'"],
+      deepLines: ["Dr. Reeves shares that he became a therapist because he needed one first. 'Healing isn't a straight line for anyone.'", "'I'm proud of you,' Dr. Reeves says simply. The words land harder than expected."],
+      badDay: { text: "Dr. Reeves seems distracted today, checking his phone repeatedly. Even healers have hard days.", help: { "Coping Skills": 3, "Social Connection": 3 }, ignore: { "Coping Skills": -2 } } },
+    { name: "Sam", title: "The Survivor", icon: "🧑", bonus: { "Self-Esteem": 2 }, affinity: "Self-Esteem",
+      intro: "Someone catches up to you on the trail, slightly out of breath. 'Hey — I'm Sam. Two years ago I couldn't leave my house. Now look at me. Mind some company?'",
+      lines: ["Sam tells you about their worst day. Then their best. The gap between them gives you hope.", "'I still have bad days,' Sam says. 'But they don't own me anymore.'", "Sam challenges you to name three things you like about yourself. It's harder than expected.", "'You chose to be on this trail,' Sam says. 'That's the hardest step and you already took it.'"],
+      deepLines: ["Sam shows you a photo from two years ago. You barely recognize them. 'That person couldn't imagine being here,' they say.", "Sam writes you a note: 'For your worst day. Open only then.' You tuck it in your pocket."],
+      badDay: { text: "Sam is pushing everyone away today. 'I'm fine,' they snap. They're clearly not.", help: { "Self-Esteem": 4, Mood: 2 }, ignore: { "Self-Esteem": -3 } } },
+];
+
+const SUPPLY_NAMES = ["Hope", "Patience", "Courage"];
+
+const ACTIVITIES = [
+    { name: "Go for a walk", desc: "Fresh air and gentle movement.", effects: { Mood: 5, Energy: 4, "Coping Skills": 2 }, journal: false, tags: ['Energy', 'Mood'] },
+    { name: "Journal your thoughts", desc: "Write what you're feeling without judgment.", effects: { "Coping Skills": 6, "Self-Esteem": 3, Mood: 2 }, journal: true, tags: ['Self-Esteem', 'Coping Skills'] },
+    { name: "Call someone you trust", desc: "Reach out, even when it's hard.", effects: { "Social Connection": 7, Mood: 3, "Self-Esteem": 2 }, journal: false, tags: ['Social Connection'] },
+    { name: "Deep breathing exercise", desc: "5 minutes of slow, intentional breathing.", effects: { "Coping Skills": 5, Energy: 3, Mood: 3 }, journal: false, tags: ['Coping Skills'] },
+    { name: "Cook a real meal", desc: "Nourish your body with intention.", effects: { Energy: 6, "Self-Esteem": 4, Mood: 2 }, journal: false, tags: ['Energy', 'Self-Esteem'] },
+    { name: "Attend a support group", desc: "Share with others who understand.", effects: { "Social Connection": 6, "Coping Skills": 4, "Self-Esteem": 3 }, journal: false, tags: ['Social Connection', 'Coping Skills'] },
+    { name: "Do something creative", desc: "Draw, paint, play music — express yourself.", effects: { Mood: 6, "Self-Esteem": 5, "Coping Skills": 2 }, journal: false, tags: ['Mood'] },
+    { name: "Set a small goal and finish it", desc: "Progress is progress.", effects: { "Self-Esteem": 6, Energy: 2, Mood: 3 }, journal: false, tags: ['Self-Esteem'] },
+    { name: "Rest guilt-free", desc: "Healing means allowing yourself to pause.", effects: { Energy: 8, "Coping Skills": 2, Mood: 1 }, journal: false, tags: ['Energy'] },
+    { name: "Help someone else", desc: "Kindness lifts both people.", effects: { "Social Connection": 5, "Self-Esteem": 5, Mood: 4 }, journal: false, tags: ['Social Connection', 'Self-Esteem'] },
+    { name: "Meditate by the trail", desc: "Sit still and let the thoughts pass like clouds.", effects: { "Coping Skills": 6, Mood: 4, Energy: 2 }, journal: false, tags: ['Coping Skills', 'Mood'] },
+    { name: "Forage for wildflowers", desc: "Notice the small beautiful things.", effects: { Mood: 5, "Self-Esteem": 3, Energy: 2 }, journal: false, tags: ['Mood'] },
+    { name: "Sing or hum a song", desc: "Let the vibration move through your chest.", effects: { Mood: 7, Energy: 2, "Coping Skills": 1 }, journal: false, tags: ['Mood'] },
+    { name: "Write a letter to your future self", desc: "Tell them what you hope for.", effects: { "Self-Esteem": 5, "Coping Skills": 4, Mood: 3 }, journal: true, tags: ['Self-Esteem', 'Coping Skills'] },
+    { name: "Stretch and move your body", desc: "Reconnect body and mind.", effects: { Energy: 5, Mood: 3, "Coping Skills": 2 }, journal: false, tags: ['Energy'] },
+];
+const THERAPY_ACTS = [
+    { name: "CBT: Challenge negative thoughts", desc: "Identify and reframe distorted thinking.", effects: { "Coping Skills": 8, Mood: 5, "Self-Esteem": 4 }, journal: false, tags: ['Coping Skills'] },
+    { name: "Exposure therapy: Face a fear", desc: "Take a supported step toward what scares you.", effects: { "Coping Skills": 7, "Self-Esteem": 6, Energy: -2 }, journal: false, tags: ['Coping Skills', 'Self-Esteem'] },
+    { name: "Talk therapy: Process the past", desc: "Open up about something you've been carrying.", effects: { Mood: 4, "Self-Esteem": 5, "Social Connection": 3, "Coping Skills": 4 }, journal: false, tags: ['Social Connection'] },
+    { name: "Mindfulness: Body scan", desc: "Your therapist guides you back into your body.", effects: { Energy: 5, "Coping Skills": 6, Mood: 4 }, journal: false, tags: ['Energy', 'Coping Skills'] },
+    { name: "EMDR: Reprocess a memory", desc: "A difficult but powerful session.", effects: { "Coping Skills": 9, Mood: -2, "Self-Esteem": 5 }, journal: false, tags: ['Coping Skills', 'Self-Esteem'] },
+];
+
+const TRAIL_EVENTS = [
+    { text: "You had a nightmare and woke up drenched in sweat.", effects: { Energy: -6, Mood: -4 }, type: "setback", responses: [["Practice a coping skill you've learned", { "Coping Skills": 3, Energy: 2 }], ["Force yourself through the day", { Energy: -3, "Self-Esteem": 2 }]] },
+    { text: "You saw something on social media that triggered a spiral of comparison.", effects: { "Self-Esteem": -5, Mood: -3 }, type: "setback", responses: [["Put the phone down and step outside", { Mood: 4, Energy: 2, "Coping Skills": 2 }], ["Remind yourself: social media isn't real life", { "Self-Esteem": 3, "Coping Skills": 3 }], ["Keep scrolling...", { "Self-Esteem": -3, Mood: -2 }]] },
+    { text: "A friend canceled plans at the last minute.", effects: { "Social Connection": -4, Mood: -3 }, type: "setback", responses: [["Use the free time for self-care", { Energy: 4, Mood: 2 }], ["Reach out to someone else", { "Social Connection": 5, "Coping Skills": 2 }], ["Convince yourself nobody cares", { Mood: -5, "Self-Esteem": -4 }]] },
+    { text: "You feel overwhelmed. Everything is too much.", effects: { Energy: -5, "Coping Skills": -3 }, type: "setback", responses: [["Break it into tiny pieces", { "Coping Skills": 5, "Self-Esteem": 3 }], ["Ask for help", { "Social Connection": 4, "Coping Skills": 2 }], ["Shut down and avoid everything", { Energy: 3, "Coping Skills": -4, "Self-Esteem": -3 }]] },
+    { text: "You woke up with a heavy feeling of dread — no clear reason.", effects: { Mood: -6, Energy: -4 }, type: "setback", responses: [["Acknowledge it without fighting", { "Coping Skills": 5, Mood: 2 }], ["Grounding exercise: 5-4-3-2-1 senses", { "Coping Skills": 4, Mood: 3, Energy: 1 }], ["Go back to bed", { Energy: 4, Mood: -2 }]] },
+    { text: "Someone said something careless that hit a nerve.", effects: { "Self-Esteem": -4, Mood: -4, "Social Connection": -2 }, type: "setback", responses: [["Tell them it hurt", { "Social Connection": 3, "Self-Esteem": 4, "Coping Skills": 2 }], ["Let it go — they didn't mean it", { "Coping Skills": 3, Mood: 2 }], ["Replay it in your head all night", { Mood: -4, Energy: -3 }]] },
+    { text: "You forgot to eat all day and now feel terrible.", effects: { Energy: -7, Mood: -3 }, type: "setback", responses: [["Make yourself something warm to eat", { Energy: 5, Mood: 3 }], ["Order delivery — it still counts", { Energy: 4, Mood: 2, "Self-Esteem": 1 }]] },
+    { text: "A panic attack hits you out of nowhere.", effects: { Energy: -6, Mood: -5, "Coping Skills": -2 }, type: "setback", responses: [["Use your breathing techniques", { "Coping Skills": 6, Mood: 3, Energy: 2 }], ["Call someone you trust", { "Social Connection": 4, Mood: 3, "Coping Skills": 2 }], ["Wait for it to pass alone", { "Coping Skills": 2, Energy: 2 }]] },
+    { text: "You slipped back into an old coping mechanism you're trying to quit.", effects: { "Coping Skills": -5, "Self-Esteem": -4 }, type: "setback", responses: [["Forgive yourself — relapse isn't failure", { "Self-Esteem": 4, "Coping Skills": 3, Mood: 2 }], ["Write about what triggered it", { "Coping Skills": 5, "Self-Esteem": 2 }], ["Spiral into shame", { "Self-Esteem": -4, Mood: -5 }]] },
+    { text: "You found a moment of unexpected clarity on the trail.", effects: { Mood: 3 }, type: "supply", supply: "Hope", amount: 2 },
+    { text: "A fellow traveler shared their story. It gave you strength.", effects: { "Social Connection": 3 }, type: "supply", supply: "Courage", amount: 2 },
+    { text: "You waited out a storm instead of running. It passed.", effects: { "Coping Skills": 3 }, type: "supply", supply: "Patience", amount: 2 },
+    { text: "You lost some supplies in the rain.", effects: { Mood: -2 }, type: "supply_loss", supply: "Hope", amount: -2 },
+    { text: "A stranger gave you a genuine compliment.", effects: { Mood: 5, "Self-Esteem": 4 }, type: "boost" },
+    { text: "You slept deeply and woke up refreshed.", effects: { Energy: 7, Mood: 4 }, type: "boost" },
+    { text: "You remembered a happy memory and smiled to yourself.", effects: { Mood: 4, "Self-Esteem": 2 }, type: "boost" },
+    { text: "A kind text arrived from someone you hadn't heard from in months.", effects: { "Social Connection": 6, Mood: 4 }, type: "boost" },
+    { text: "You finished a book you've been reading!", effects: { "Self-Esteem": 4, Mood: 3, "Coping Skills": 2 }, type: "boost" },
+    { text: "You caught yourself laughing — really laughing — for the first time in a while.", effects: { Mood: 7, Energy: 3 }, type: "boost" },
+    { text: "A child waved at you from across the street. You waved back.", effects: { Mood: 4, "Social Connection": 3 }, type: "boost" },
+    { text: "You looked in the mirror and didn't hate what you saw.", effects: { "Self-Esteem": 6, Mood: 3 }, type: "boost" },
+    { text: "The sunset tonight was unbelievable. You actually stopped to watch it.", effects: { Mood: 5, "Coping Skills": 2 }, type: "boost" },
+];
+
+// ══════════════════════════════════════════════
+// AFFLICTION-SPECIFIC EVENTS
+// ══════════════════════════════════════════════
+const AFFLICTION_EVENTS = {
+    "Anxiety": [
+        { text: "An intrusive thought loops in your head, getting louder each time.", effects: { Mood: -4, "Coping Skills": -3 }, type: "setback",
+          responses: [["Name the thought out loud — take away its power", { "Coping Skills": 5, Mood: 3 }], ["Try to distract yourself", { Mood: 2, Energy: -2 }], ["Give in and catastrophize", { Mood: -5, Energy: -3 }]] },
+        { text: "Your heart starts racing in a crowded space. Everyone must be staring.", effects: { Energy: -4, "Social Connection": -3 }, type: "setback",
+          responses: [["Ground yourself: feel your feet on the floor", { "Coping Skills": 5, Energy: 2 }], ["Step outside for fresh air", { Mood: 3, Energy: 2 }], ["Flee and avoid crowds for the rest of the day", { Energy: 2, "Social Connection": -4 }]] },
+        { text: "You checked the door lock five times. You still feel unsafe.", effects: { Energy: -3, "Coping Skills": -2 }, type: "setback",
+          responses: [["Accept the uncertainty — you checked enough", { "Coping Skills": 6, "Self-Esteem": 2 }], ["Check one more time and move on", { Energy: -1, "Coping Skills": 1 }]] },
+    ],
+    "Depression": [
+        { text: "You can't get out of bed. The weight is physical, pressing you into the mattress.", effects: { Energy: -6, Mood: -4 }, type: "setback",
+          responses: [["Just sit up. That's today's victory.", { "Self-Esteem": 4, Energy: 2 }], ["Roll over and reach for your phone — text someone", { "Social Connection": 4, Mood: 2 }], ["Stay in bed. Maybe tomorrow.", { Energy: 3, Mood: -3, "Self-Esteem": -3 }]] },
+        { text: "Everything is grey. Food tastes like nothing. Music sounds flat.", effects: { Mood: -5, Energy: -3 }, type: "setback",
+          responses: [["Force yourself to do one small thing you used to enjoy", { Mood: 4, "Self-Esteem": 3, "Coping Skills": 2 }], ["Accept the numbness — it's temporary", { "Coping Skills": 4, Mood: 1 }], ["Withdraw from everything", { Energy: 2, "Social Connection": -4, Mood: -3 }]] },
+        { text: "The inner voice says: 'What's the point?' It's loud today.", effects: { Mood: -5, "Self-Esteem": -4 }, type: "setback",
+          responses: [["Talk back to it: 'I've made it this far.'", { "Self-Esteem": 5, "Coping Skills": 4, Mood: 2 }], ["Write down three things that went right this week", { "Self-Esteem": 4, Mood: 3 }], ["Believe it", { Mood: -5, "Self-Esteem": -5 }]] },
+    ],
+    "Social Withdrawal": [
+        { text: "Your phone buzzes with a message. You stare at it but can't bring yourself to open it.", effects: { "Social Connection": -4, Mood: -2 }, type: "setback",
+          responses: [["Open it and type even a short reply", { "Social Connection": 6, "Self-Esteem": 3 }], ["React with an emoji — it still counts", { "Social Connection": 3, Mood: 1 }], ["Turn the phone face down", { "Social Connection": -3, Mood: -2 }]] },
+        { text: "You were invited somewhere but the thought of being around people is exhausting.", effects: { "Social Connection": -3, Energy: -2 }, type: "setback",
+          responses: [["Go for just 30 minutes — you can leave after", { "Social Connection": 6, "Self-Esteem": 4, Energy: -1 }], ["Suggest meeting one-on-one instead", { "Social Connection": 5, "Coping Skills": 2 }], ["Decline and feel guilty", { Mood: -3, "Self-Esteem": -3 }]] },
+    ],
+    "Low Self-Worth": [
+        { text: "You catch your reflection and the inner critic unleashes.", effects: { "Self-Esteem": -5, Mood: -3 }, type: "setback",
+          responses: [["Say one kind thing to your reflection", { "Self-Esteem": 6, Mood: 3, "Coping Skills": 2 }], ["Walk away — you don't have to engage", { "Coping Skills": 3, "Self-Esteem": 1 }], ["Agree with the critic", { "Self-Esteem": -5, Mood: -4 }]] },
+        { text: "Someone praised your progress. You immediately thought: 'They're just being nice.'", effects: { "Self-Esteem": -3, "Social Connection": -2 }, type: "setback",
+          responses: [["Challenge that thought: maybe they meant it", { "Self-Esteem": 5, "Coping Skills": 3 }], ["Say thank you anyway", { "Social Connection": 3, "Self-Esteem": 2 }], ["Dismiss it completely", { "Self-Esteem": -3, Mood: -2 }]] },
+    ],
+    "Burnout": [
+        { text: "You stare at a task list and feel absolutely nothing. Not stress — just emptiness.", effects: { Energy: -5, "Coping Skills": -3 }, type: "setback",
+          responses: [["Cross off just ONE thing, however small", { "Self-Esteem": 4, Energy: 2, "Coping Skills": 2 }], ["Throw the list away. Rest is productive too.", { Energy: 5, Mood: 2 }], ["Force through all of it", { Energy: -6, "Self-Esteem": 2 }]] },
+        { text: "You've been 'fine' for so long you forgot what 'good' feels like.", effects: { Mood: -4, Energy: -3 }, type: "setback",
+          responses: [["Pause and actually ask yourself: what do I want?", { "Coping Skills": 5, Mood: 3, "Self-Esteem": 2 }], ["Do something spontaneous and unproductive", { Mood: 5, Energy: 2 }], ["Keep being 'fine'", { Mood: -3, Energy: -2 }]] },
+    ],
+    "Grief": [
+        { text: "A song comes on that reminds you of what you lost. The wave hits hard.", effects: { Mood: -6, Energy: -3 }, type: "setback",
+          responses: [["Let yourself cry. All the way.", { Mood: 3, "Coping Skills": 5, "Self-Esteem": 2 }], ["Write about the memory it brought back", { "Coping Skills": 4, Mood: 2 }], ["Change the song and suppress it", { Energy: 1, Mood: -3, "Coping Skills": -2 }]] },
+        { text: "Someone says 'they'd want you to be happy.' It makes you angry.", effects: { Mood: -4, "Social Connection": -3 }, type: "setback",
+          responses: [["Tell them grief isn't that simple", { "Social Connection": 3, "Self-Esteem": 4 }], ["Thank them and change the subject", { "Social Connection": 2, "Coping Skills": 2 }], ["Push them away", { "Social Connection": -4, Mood: -3 }]] },
+    ],
+};
+
+// ══════════════════════════════════════════════
+// POST-THRIVING ENDGAME EVENTS
+// ══════════════════════════════════════════════
+const ENDGAME_EVENTS = [
+    { text: "An old trigger appeared — but this time, you noticed it without reacting.", effects: { "Coping Skills": 3, "Self-Esteem": 3 }, type: "boost" },
+    { text: "You mentored someone who's just starting their own trail.", effects: { "Social Connection": 5, "Self-Esteem": 5, Mood: 4 }, type: "boost" },
+    { text: "A complacent voice whispers: 'You're fine now, you don't need to keep trying.'", effects: { "Coping Skills": -3, Energy: -2 }, type: "setback",
+      responses: [["Remind yourself: maintenance IS the work", { "Coping Skills": 5, "Self-Esteem": 3 }], ["Recommit to one daily practice", { "Coping Skills": 4, Energy: 2 }], ["Skip the routine — just this once", { "Coping Skills": -4, Energy: -1 }]] },
+    { text: "You recognized a harmful pattern before it took hold. Growth.", effects: { "Coping Skills": 5, "Self-Esteem": 4 }, type: "boost" },
+    { text: "Old feelings resurfaced. For a moment it felt like day one again.", effects: { Mood: -5, Energy: -3, "Coping Skills": -2 }, type: "setback",
+      responses: [["Use everything you've learned", { "Coping Skills": 6, Mood: 3, "Self-Esteem": 3 }], ["Reach out to your support system", { "Social Connection": 5, Mood: 3 }], ["Panic — am I back to square one?", { Mood: -4, "Self-Esteem": -4 }]] },
+    { text: "You shared your story publicly. Someone thanked you for giving them hope.", effects: { "Social Connection": 6, "Self-Esteem": 6, Mood: 5 }, type: "boost" },
+    { text: "A new traveler asked: 'Does it get better?' You smiled and said: 'You're going to be okay.'", effects: { Mood: 5, "Self-Esteem": 5, "Social Connection": 4 }, type: "boost" },
+];
+
+const ENDGAME_MILESTONES = [
+    { name: "Sustained Peace", check: () => P.endgameDays >= 7, desc: "7 days of thriving maintained" },
+    { name: "The Mentor", check: () => P.endgameDays >= 10, desc: "10 days guiding others" },
+    { name: "Unshakeable", check: () => P.endgameDays >= 14, desc: "14 days — you've truly made it" },
+];
+
+const CHALLENGES = {
+    river: { title: "Crossing Reflection River", intro: "The river of your thoughts is rushing fast. How will you cross?",
+        options: [
+            { text: "Wade through slowly — feel every uncomfortable thought", risk: 0.2, success: { "Coping Skills": 10, "Self-Esteem": 6 }, fail: { Mood: -6, Energy: -5 }, supplyCost: { Courage: 2 } },
+            { text: "Build a raft from things you've learned", risk: 0.1, success: { "Coping Skills": 8, Mood: 6, "Self-Esteem": 4 }, fail: { Energy: -4 }, supplyCost: { Patience: 2 } },
+            { text: "Wait for the water to calm down", risk: 0.05, success: { "Coping Skills": 6, Mood: 4, Energy: 4 }, fail: { Energy: -2 }, supplyCost: { Patience: 3 } },
+        ] },
+    mountain: { title: "Conquering Anxiety Pass", intro: "The fog is thick and your heart is pounding. The only way out is through.",
+        options: [
+            { text: "Push through fast — just get it over with", risk: 0.35, success: { "Coping Skills": 8, "Self-Esteem": 8 }, fail: { Mood: -7, Energy: -6, "Coping Skills": -3 }, supplyCost: { Courage: 3 } },
+            { text: "Go slow, breathing with every step", risk: 0.15, success: { "Coping Skills": 10, Mood: 5, Energy: 3 }, fail: { Energy: -4, Mood: -3 }, supplyCost: { Patience: 2 } },
+            { text: "Ask a companion to guide you through", risk: 0.1, success: { "Social Connection": 6, "Coping Skills": 7, Mood: 5 }, fail: { "Social Connection": -2 }, supplyCost: { Hope: 1 }, needsCompanion: true },
+        ] },
+    swamp: { title: "Surviving Setback Swamp", intro: "Old patterns pull at you like quicksand. Every step feels like sinking back.",
+        options: [
+            { text: "Use everything you've learned to push forward", risk: 0.2, success: { "Coping Skills": 9, "Self-Esteem": 7, Mood: 4 }, fail: { "Coping Skills": -4, Mood: -5 }, supplyCost: { Courage: 2, Hope: 1 } },
+            { text: "Stop and journal about what's pulling you down", risk: 0.1, success: { "Coping Skills": 7, "Self-Esteem": 6, Mood: 3 }, fail: { Mood: -3 }, supplyCost: { Patience: 2 }, journal: true },
+            { text: "Call out for help — you don't have to do this alone", risk: 0.05, success: { "Social Connection": 8, "Coping Skills": 5, Mood: 5 }, fail: { "Social Connection": -2 }, supplyCost: { Hope: 2 } },
+        ] },
+};
+
+const JOURNAL_PROMPTS = [
+    "What is one thing you're grateful for today, even if it's small?",
+    "Write a letter to your past self. What would you say?",
+    "What emotion are you feeling right now? Can you sit with it?",
+    "Name one thing you did today that took courage.",
+    "What would your life look like if you were truly kind to yourself?",
+    "Describe a moment recently when you felt at peace.",
+    "What is one belief about yourself you'd like to let go of?",
+    "If your anxiety could talk, what would it say? What would you say back?",
+    "What does 'healing' mean to you right now?",
+    "Write about someone who makes you feel safe. Why?",
+    "What are you most afraid of on this journey? Name it.",
+    "Describe the version of yourself you're walking toward.",
+];
+
+// ══════════════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════════════
+let P = null, prevStats = null;
+const $game = document.getElementById("game");
+
+function newPlayer(name) {
+    const AFFLICTIONS = [
+        { name: "Anxiety", effects: { Mood: -5, Energy: -3, "Coping Skills": -5 } },
+        { name: "Depression", effects: { Mood: -8, Energy: -6, "Self-Esteem": -4 } },
+        { name: "Social Withdrawal", effects: { "Social Connection": -10, "Self-Esteem": -3 } },
+        { name: "Low Self-Worth", effects: { "Self-Esteem": -8, Mood: -4 } },
+        { name: "Burnout", effects: { Energy: -10, Mood: -3, "Coping Skills": -2 } },
+        { name: "Grief", effects: { Mood: -6, "Social Connection": -4, Energy: -3 } },
+    ];
+    const p = {
+        name, day: 1,
+        stats: { Mood: 35, Energy: 40, "Self-Esteem": 30, "Social Connection": 25, "Coping Skills": 20 },
+        supplies: { Hope: 8, Patience: 6, Courage: 5 },
+        companions: [], journal: [], therapyUnlocked: false, milestones: [],
+        streak: 0, afflictions: [], trailIdx: 0, challengesDone: [], pace: "steady",
+        weather: "cloudy",
+        companionTrust: {},
+        history: [],
+        endgameMode: false, endgameDays: 0,
+    };
+    const sh = [...AFFLICTIONS].sort(() => Math.random() - 0.5);
+    p.afflictions = sh.slice(0, 2);
+    for (const a of p.afflictions) for (const [s, v] of Object.entries(a.effects)) p.stats[s] = Math.max(5, p.stats[s] + v);
+    return p;
+}
+
+// Helpers
+function snapshotStats() { prevStats = { ...P.stats }; }
+function fx(effects) { for (const [s, d] of Object.entries(effects)) if (s in P.stats) P.stats[s] = Math.max(0, Math.min(100, P.stats[s] + d)); }
+function fxStr(e) { return Object.entries(e).map(([s, v]) => `${s} ${v > 0 ? "+" : ""}${v}`).join(", "); }
+function avg() { const v = Object.values(P.stats); return Math.round(v.reduce((a, b) => a + b, 0) / v.length); }
+function won() { return Object.values(P.stats).every(v => v >= 80); }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function sample(a, n) { return [...a].sort(() => Math.random() - 0.5).slice(0, n); }
+function currentLocation() { return TRAIL[P.trailIdx]; }
+function advanceTrail() { const loc = currentLocation(); if (P.day > loc.dayRange[1] && P.trailIdx < TRAIL.length - 1) { P.trailIdx++; return true; } return false; }
+function addSupply(name, amt) { P.supplies[name] = Math.max(0, Math.min(15, (P.supplies[name] || 0) + amt)); }
+function recordHistory() { P.history.push({ ...P.stats }); }
+function addCompanionTrust(compName, amt) {
+    if (!P.companionTrust[compName]) P.companionTrust[compName] = 0;
+    P.companionTrust[compName] = Math.max(0, Math.min(100, P.companionTrust[compName] + amt));
+}
+
+function checkMilestones() {
+    const DEFS = [
+        { name: "First Steps", check: () => P.day >= 3, desc: "Survived 3 days on the trail" },
+        { name: "Opening Up", check: () => P.stats["Social Connection"] >= 50, desc: "Social Connection reached 50" },
+        { name: "Self-Discovery", check: () => P.stats["Self-Esteem"] >= 50, desc: "Self-Esteem reached 50" },
+        { name: "Inner Calm", check: () => P.stats["Coping Skills"] >= 50, desc: "Coping Skills reached 50" },
+        { name: "Bright Days", check: () => P.stats.Mood >= 60, desc: "Mood reached 60" },
+        { name: "Full of Life", check: () => P.stats.Energy >= 60, desc: "Energy reached 60" },
+        { name: "Consistent", check: () => P.streak >= 5, desc: "5-day streak" },
+        { name: "Resilient", check: () => P.streak >= 10, desc: "10-day streak" },
+        { name: "Not Alone", check: () => P.companions.length >= 2, desc: "Found 2 companions" },
+        { name: "Well-Supplied", check: () => Object.values(P.supplies).every(v => v >= 5), desc: "All supplies above 5" },
+        { name: "Halfway There", check: () => P.trailIdx >= 5, desc: "Reached The Quiet Forest" },
+        ...(P.endgameMode ? ENDGAME_MILESTONES : []),
+    ];
+    const out = [];
+    for (const m of DEFS) if (!P.milestones.includes(m.name) && m.check()) { P.milestones.push(m.name); out.push(m); }
+    return out;
+}
+
+// Render
+function render(html) { $game.innerHTML = `<div class="fade-in">${html}</div>`; window.scrollTo({ top: 0, behavior: "smooth" }); staggerCards(); applyTypewriter(); }
+
+function trailMapHTML() {
+    let html = `<div class="trail-map"><h4>THE TRAIL TO THRIVING</h4><div class="trail-row">`;
+    for (let i = 0; i < TRAIL.length; i++) {
+        let cls = i < P.trailIdx ? "visited" : i === P.trailIdx ? "current" : "future";
+        const t = TRAIL[i];
+        html += `<div class="trail-stop ${cls}">${t.icon}<br>${i === P.trailIdx ? `<b>${t.name}</b>` : (i < P.trailIdx ? t.name : "???")}</div>`;
+        if (i < TRAIL.length - 1) html += `<span class="trail-dash ${i < P.trailIdx ? "visited" : ""}"> ── </span>`;
+    }
+    return html + `</div></div>`;
+}
+
+function weatherBadgeHTML() {
+    const w = P.weather;
+    const bgMap = { clear: '#1b2a3a', cloudy: '#2a2a3e', rain: '#1b2a3a', storm: '#2a1a2a', fog: '#2a2a3e', snow: '#2a3a4e', sunny: '#3a3a1b' };
+    return `<span class="weather-badge" style="background:${bgMap[w] || '#1a1a2e'}">${WEATHER_ICONS[w] || ''} ${w}</span>`;
+}
+
+function statBar(s, v) {
+    let c = v >= 70 ? "#4CAF50" : v >= 45 ? "#FFC107" : "#f44336";
+    const changed = prevStats && prevStats[s] !== undefined && prevStats[s] !== v;
+    const delta = changed ? v - prevStats[s] : 0;
+    const glowClass = changed && delta > 0 ? 'stat-glow' : '';
+    let deltaHTML = delta !== 0 ? `<span class="stat-delta" style="color:${delta > 0 ? '#4CAF50' : '#f44336'}">${delta > 0 ? '+' : ''}${delta}</span>` : '';
+    return `<div class="stat-row ${glowClass}"><span class="stat-label">${s}</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${v}%;background:${c};"></div>${deltaHTML}</div><span class="stat-value">${v}/100</span></div>`;
+}
+
+function statusHTML() {
+    const loc = currentLocation();
+    const bars = Object.entries(P.stats).map(([s, v]) => statBar(s, v)).join("");
+    const fireCount = Math.min(P.streak, 10);
+    const fires = fireCount > 0 ? `<span class="fire-anim">${"🔥".repeat(fireCount)}</span>` : '';
+    let supHTML = `<div class="supplies">`;
+    for (const [name, val] of Object.entries(P.supplies)) {
+        const cls = val <= 2 ? "supply-low" : "";
+        const hopeLow = name === "Hope" && val <= 2 && val > 0;
+        supHTML += `<div class="supply-item ${cls}"><span${hopeLow ? ' class="heartbeat"' : ''}>${name}:</span> ${val}</div>`;
+    }
+    supHTML += `</div>`;
+    let compHTML = "";
+    if (P.companions.length > 0) {
+        compHTML = `<div class="companions">Companions: ${P.companions.map(c => {
+            const trust = P.companionTrust[c.name] || 0;
+            const tc = trust >= 80 ? '#64ffda' : trust >= 50 ? '#bb86fc' : '#555';
+            return `<span class="companion-tag">${c.icon} ${c.name} <span class="trust-bar-bg"><span class="trust-bar-fill" style="width:${trust}%;background:${tc}"></span></span></span>`;
+        }).join("")}</div>`;
+    }
+    return `<div class="status-panel">
+        <div class="status-header"><h3>📋 ${P.name}</h3><span class="day">Day ${P.day}${P.endgameMode ? ' (Thriving)' : ''}</span><span class="loc">${loc.icon} ${loc.name} ${weatherBadgeHTML()}</span></div>
+        <p style="color:#ff9800;font-size:0.85em;margin-bottom:6px;">Working through: ${P.afflictions.map(a => a.name).join(", ")}</p>
+        ${bars}${supHTML}${compHTML}
+        <p style="color:#888;font-size:0.85em;margin-top:6px;">Streak: ${fires} (${P.streak}) | Avg: ${avg()}/100</p>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════
+// SCREENS
+// ══════════════════════════════════════════════
+function showIntro() {
+    initAmbientParticles();
+    AMBIENT.stop();
+    setWeatherOverlay('');
+    const saved = hasSave();
+    render(`<div class="intro-screen">
+        <h1>Holding Space</h1>
+        <div class="subtitle">The Trail to Thriving</div>
+        <p>You're about to set out on a journey — not across land, but through yourself.<br><br>
+        The trail is long. There will be rivers to cross, mountains to climb, swamps that try to pull you back. You'll meet companions, gather supplies, and face choices that shape who you become.<br><br>
+        Some travelers don't make it. Not because the trail beats them — but because they stop walking.<br><br>
+        <em style="color:#ff9800;">Your only job: keep going.</em></p>
+        ${saved ? `<button class="primary-btn" id="continue-btn" style="background:#ff9800;margin-bottom:8px;">Continue Saved Journey</button>` : ''}
+        <input type="text" class="name-input" id="name-input" placeholder="Enter your name..." maxlength="20">
+        <button class="primary-btn" id="start-btn">${saved ? 'New Journey' : 'Set Out on the Trail'}</button>
+    </div>`);
+    setTimeout(() => { SFX.intro(); AI.adviseIntro(); }, 300);
+    if (saved) document.getElementById("continue-btn").onclick = () => {
+        SFX.click(); P = loadGame(); prevStats = { ...P.stats };
+        setWeatherOverlay(P.weather);
+        AMBIENT.start(currentLocation().name);
+        document.getElementById('music-toggle').textContent = '🔊';
+        document.getElementById('music-toggle').classList.add('active');
+        startDay();
+    };
+    document.getElementById("start-btn").onclick = () => {
+        SFX.click(); if (hasSave()) deleteSave();
+        P = newPlayer(document.getElementById("name-input").value.trim() || "Alex");
+        prevStats = { ...P.stats };
+        const btn = document.getElementById("start-btn");
+        const rect = btn.getBoundingClientRect();
+        spawnParticleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 20, ['#64ffda', '#ff9800', '#bb86fc', '#4CAF50']);
+        spawnEmojiRain(['🌟', '✨', '💫', '🌈'], 8);
+        setTimeout(() => showTrailStart(), 300);
+    };
+    document.getElementById("name-input").onkeydown = e => { if (e.key === "Enter") document.getElementById("start-btn").click(); };
+}
+
+function showTrailStart() {
+    SFX.newDay();
+    P.weather = rollWeather(currentLocation().name);
+    setWeatherOverlay(P.weather);
+    render(`${trailMapHTML()}
+        <div class="card"><h3 style="color:#64ffda;">The journey begins, ${P.name}.</h3>
+        <p class="narrative" data-tw="You stand at the trailhead carrying two heavy packs: ${P.afflictions.map(a => a.name).join(" and ")}. You don't need to put them down today. You just need to start walking."></p>
+        <p style="margin-top:12px;">You've packed some supplies for the road:</p>
+        <div class="supplies" style="margin:12px 0;">
+            <div class="supply-item"><span>Hope:</span> ${P.supplies.Hope}</div>
+            <div class="supply-item"><span>Patience:</span> ${P.supplies.Patience}</div>
+            <div class="supply-item"><span>Courage:</span> ${P.supplies.Courage}</div>
+        </div>
+        <p style="color:#888;font-size:0.9em;">Supplies are spent on challenges and earned through events. Don't run out of Hope.</p>
+        ${trailMessageHTML(0)}
+        <button class="next-btn" id="go-btn">Begin Day 1 →</button></div>`);
+    document.getElementById("go-btn").onclick = () => {
+        SFX.click();
+        AMBIENT.start(currentLocation().name);
+        document.getElementById('music-toggle').textContent = '🔊';
+        document.getElementById('music-toggle').classList.add('active');
+        startDay();
+    };
+    setTimeout(() => AI.adviseTrailStart(), 800);
+}
+
+function startDay() {
+    if (!P.endgameMode && won()) { showWin(); return; }
+    snapshotStats();
+    const advanced = advanceTrail();
+    const loc = currentLocation();
+    if (P.supplies.Hope <= 0) { showHopeLost(); return; }
+
+    // Weather
+    P.weather = rollWeather(loc.name);
+    setWeatherOverlay(P.weather);
+    fx(WEATHER_EFFECTS[P.weather] || {});
+
+    // Pace drain
+    const drains = { careful: { Energy: -1 }, steady: { Energy: -2 }, determined: { Energy: -3, Mood: -1 } };
+    fx(drains[P.pace] || {});
+    for (const c of P.companions) { fx(c.bonus); addCompanionTrust(c.name, 1); }
+
+    if (P.endgameMode) P.endgameDays++;
+    SFX.newDay();
+    if (advanced) { SFX.trailAdvance(); AMBIENT.updateLocation(loc.name); }
+    AMBIENT.updateMood(P.stats.Mood);
+
+    let html = trailMapHTML() + statusHTML();
+
+    // Weather flavor
+    const wf = WEATHER_FLAVOR[P.weather];
+    if (wf) html += `<div class="card"><p class="narrative">${WEATHER_ICONS[P.weather]} ${pick(wf)}</p></div>`;
+
+    // Location arrival
+    if (advanced && loc.arrival) {
+        html += `<div class="card card-blue bounce-in"><h3 style="color:#42a5f5;">${loc.icon} Arrived: ${loc.name}</h3><p class="narrative" data-tw="${loc.arrival}"></p></div>`;
+        if (loc.bonus) { fx(loc.bonus); html += `<div class="card card-green celeb-glow"><p>The peace of this place restores you. (${fxStr(loc.bonus)})</p></div>`; }
+        setTimeout(() => { spawnEmojiRain(['🗺️', '👣', '⭐'], 6); showToast(`Welcome to ${loc.name}!`); }, 400);
+        html += trailMessageHTML(P.trailIdx);
+    }
+
+    // Location flavor (non-arrival)
+    if (!advanced && loc.flavor && loc.flavor.length > 0) html += `<div class="card"><p class="narrative" data-tw="${pick(loc.flavor)}"></p></div>`;
+
+    // Unlock therapy
+    if (loc.unlock === "therapy" && !P.therapyUnlocked) {
+        P.therapyUnlocked = true; SFX.unlock();
+        html += `<div class="card card-green unlock-flash"><h3 style="color:#4CAF50;">🔓 Therapy Unlocked!</h3><p>Therapy sessions are now available.</p></div>`;
+        setTimeout(() => { spawnEmojiRain(['💚', '🔓', '🏥', '✨'], 8); showToast('Therapy sessions are now available!'); }, 500);
+    }
+
+    // Unlock companion
+    if ((loc.unlock === "companion" || loc.unlock === "companion2") && advanced) {
+        const avail = COMPANION_POOL.filter(c => !P.companions.find(pc => pc.name === c.name));
+        if (avail.length > 0) {
+            const comp = pick(avail); P.companions.push(comp); P.companionTrust[comp.name] = 10; SFX.companion();
+            html += `<div class="card card-purple unlock-flash"><h3 style="color:#bb86fc;">🤝 New Companion: ${comp.icon} ${comp.name} — ${comp.title}</h3><p class="narrative" data-tw="${comp.intro}"></p><p style="color:#64ffda;font-size:0.9em;margin-top:8px;">Daily bonus: ${fxStr(comp.bonus)}</p></div>`;
+            setTimeout(() => { spawnEmojiRain(['💜', '🤝', comp.icon, '✨'], 10); showToast(`${comp.name} joins your journey!`); AI.adviseCompanion(comp); }, 600);
+        }
+    }
+
+    // Challenge
+    if (loc.challenge && !P.challengesDone.includes(loc.challenge) && advanced) {
+        html += `<button class="next-btn" id="to-challenge">Face the Challenge →</button>`;
+        render(html); document.getElementById("to-challenge").onclick = () => { SFX.challenge(); showChallenge(loc.challenge); }; return;
+    }
+
+    // Affliction-specific event (25% chance)
+    let afflictionEventFired = false;
+    if (Math.random() < 0.25) {
+        for (const aff of P.afflictions) {
+            const pool = AFFLICTION_EVENTS[aff.name];
+            if (pool && pool.length > 0 && !afflictionEventFired) {
+                const ev = pick(pool); snapshotStats(); fx(ev.effects); afflictionEventFired = true; SFX.setback();
+                html = trailMapHTML() + statusHTML();
+                html += `<div class="card card-red setback-pulse"><h3>⚡ ${aff.name} Flare</h3><p>${ev.text}</p><p style="color:#888;">(${fxStr(ev.effects)})</p></div>`;
+                setTimeout(() => { $game.classList.add('screen-shake'); setTimeout(() => $game.classList.remove('screen-shake'), 500); showToast(pick(SETBACK_ENCOURAGEMENTS), 'toast-setback'); }, 200);
+                if (ev.responses) {
+                    html += `<div class="card"><h3>How do you respond?</h3>`;
+                    ev.responses.forEach(([text, efx], i) => { html += `<button class="response-btn" data-r="${i}">${text} <span style="color:#64ffda;">(${fxStr(efx)})</span></button>`; });
+                    html += `</div>`; render(html);
+                    AI.currentScreen = 'event'; setTimeout(() => AI.adviseEventResponse(ev), 500);
+                    document.querySelectorAll("[data-r]").forEach(btn => { btn.onclick = () => {
+                        SFX.click(); snapshotStats(); const [, efx] = ev.responses[parseInt(btn.dataset.r)]; fx(efx);
+                        const t = Object.values(efx).reduce((a, b) => a + b, 0);
+                        if (t > 0) { P.streak++; SFX.positive(); const rect = btn.getBoundingClientRect(); spawnParticleBurst(rect.left + rect.width / 2, rect.top, 12, ['#64ffda', '#4CAF50']); }
+                        else P.streak = Math.max(0, P.streak - 1);
+                        showActivityMenu();
+                    }; }); return;
+                }
+            }
+        }
+    }
+
+    // Random event or endgame event (65% chance)
+    if (!afflictionEventFired && Math.random() <= 0.65) {
+        const pool = P.endgameMode ? [...TRAIL_EVENTS, ...ENDGAME_EVENTS] : TRAIL_EVENTS;
+        const ev = pick(pool); snapshotStats(); fx(ev.effects);
+        if (ev.type === "supply") { addSupply(ev.supply, ev.amount); SFX.supplyGain(); html = trailMapHTML() + statusHTML(); html += `<div class="card card-green celeb-glow"><h3>🎒 Supply Found</h3><p>${ev.text}</p><p style="color:#64ffda;">+${ev.amount} ${ev.supply} | ${fxStr(ev.effects)}</p></div>`; setTimeout(() => spawnEmojiRain(['🎒', '✨', '💎'], 5), 300); }
+        else if (ev.type === "supply_loss") { addSupply(ev.supply, ev.amount); SFX.supplyLoss(); html = trailMapHTML() + statusHTML(); html += `<div class="card card-red setback-pulse"><h3>🌧️ Supplies Lost</h3><p>${ev.text}</p><p style="color:#f44336;">${ev.amount} ${ev.supply} | ${fxStr(ev.effects)}</p></div>`; }
+        else if (ev.type === "boost") { SFX.boost(); html = trailMapHTML() + statusHTML(); html += `<div class="card card-green celeb-glow"><h3>🌟 Good Moment</h3><p>${ev.text}</p><p style="color:#888;">(${fxStr(ev.effects)})</p></div>`; setTimeout(() => { spawnEmojiRain(['🌟', '💛', '✨', '😊'], 8); showToast(pick(ENCOURAGEMENTS)); }, 300); }
+        else if (ev.type === "setback") {
+            SFX.setback(); html = trailMapHTML() + statusHTML(); html += `<div class="card card-red setback-pulse"><h3>⚡ Setback</h3><p>${ev.text}</p><p style="color:#888;">(${fxStr(ev.effects)})</p></div>`;
+            setTimeout(() => { $game.classList.add('screen-shake'); setTimeout(() => $game.classList.remove('screen-shake'), 500); showToast(pick(SETBACK_ENCOURAGEMENTS), 'toast-setback'); }, 200);
+            if (ev.responses) {
+                html += `<div class="card"><h3>How do you respond?</h3>`; ev.responses.forEach(([text, efx], i) => { html += `<button class="response-btn" data-r="${i}">${text} <span style="color:#64ffda;">(${fxStr(efx)})</span></button>`; }); html += `</div>`;
+                render(html); AI.currentScreen = 'event'; setTimeout(() => AI.adviseEventResponse(ev), 500);
+                document.querySelectorAll("[data-r]").forEach(btn => { btn.onclick = () => { SFX.click(); snapshotStats(); const [, efx] = ev.responses[parseInt(btn.dataset.r)]; fx(efx); const t = Object.values(efx).reduce((a, b) => a + b, 0); if (t > 0) { P.streak++; SFX.positive(); const rect = btn.getBoundingClientRect(); spawnParticleBurst(rect.left + rect.width / 2, rect.top, 12, ['#64ffda', '#4CAF50']); } else P.streak = Math.max(0, P.streak - 1); showActivityMenu(); }; }); return;
+            }
+        }
+    }
+
+    // Companion bad day event (10% chance per companion, trust < 50)
+    if (P.companions.length > 0 && Math.random() < 0.12) {
+        const c = pick(P.companions);
+        if (c.badDay && (P.companionTrust[c.name] || 0) < 80) {
+            html += `<div class="card" style="border-left:3px solid #bb86fc;"><h3 style="color:#bb86fc;">${c.icon} ${c.name} is struggling</h3><p class="narrative">${c.badDay.text}</p>
+                <button class="response-btn" data-comp-help="1">Check on them and offer support</button>
+                <button class="response-btn" data-comp-help="0">You have your own stuff to deal with</button></div>`;
+            render(html);
+            document.querySelectorAll("[data-comp-help]").forEach(btn => { btn.onclick = () => {
+                SFX.click(); snapshotStats();
+                if (btn.dataset.compHelp === "1") { fx(c.badDay.help); addCompanionTrust(c.name, 15); SFX.companion(); showToast(`${c.name} appreciates your support!`); spawnEmojiRain(['💜', '🤝'], 4); }
+                else { fx(c.badDay.ignore); addCompanionTrust(c.name, -10); }
+                showActivityMenu();
+            }; }); return;
+        }
+    }
+
+    // Companion speaks (30% chance)
+    if (P.companions.length > 0 && Math.random() < 0.3) {
+        const c = pick(P.companions); SFX.companion();
+        const trust = P.companionTrust[c.name] || 0;
+        const line = (trust >= 50 && c.deepLines) ? pick(c.deepLines) : pick(c.lines);
+        html += `<div class="card speech-bubble" style="border-left:3px solid #bb86fc;"><p><span class="companion-name">${c.icon} ${c.name}:</span> <em>"${line}"</em></p></div>`;
+    }
+
+    showActivityMenu(html);
+}
+
+function showChallenge(type) {
+    const ch = CHALLENGES[type]; snapshotStats();
+    let html = trailMapHTML() + statusHTML();
+    html += `<div class="card card-amber glow-pulse"><h3 style="color:#FFC107;">⚔️ ${ch.title}</h3><p class="narrative" data-tw="${ch.intro}"></p></div>`;
+    html += `<div class="card"><h3>Choose your approach:</h3>`;
+    ch.options.forEach((opt, i) => {
+        const costStr = Object.entries(opt.supplyCost).map(([s, v]) => `${v} ${s}`).join(", ");
+        const canAfford = Object.entries(opt.supplyCost).every(([s, v]) => (P.supplies[s] || 0) >= v);
+        const needsComp = opt.needsCompanion && P.companions.length === 0;
+        const disabled = !canAfford || needsComp;
+        const riskLabel = opt.risk <= 0.1 ? "Low risk" : opt.risk <= 0.2 ? "Medium risk" : "High risk";
+        const riskColor = opt.risk <= 0.1 ? "#4CAF50" : opt.risk <= 0.2 ? "#FFC107" : "#f44336";
+        html += `<button class="response-btn" data-ch="${i}" ${disabled ? "style='opacity:0.4;pointer-events:none;'" : ""}>${opt.text}<br><span style="color:${riskColor};font-size:0.85em;">${riskLabel}</span> <span style="color:#888;font-size:0.85em;">| Cost: ${costStr}</span>${needsComp ? ' <span style="color:#f44336;font-size:0.85em;">(need a companion)</span>' : ''}${!canAfford && !needsComp ? ' <span style="color:#f44336;font-size:0.85em;">(not enough supplies)</span>' : ''}</button>`;
+    });
+    html += `</div>`; render(html);
+    AI.currentScreen = 'challenge'; setTimeout(() => AI.adviseChallenge(type), 600);
+
+    document.querySelectorAll("[data-ch]").forEach(btn => { btn.onclick = () => {
+        SFX.click(); snapshotStats();
+        const opt = ch.options[parseInt(btn.dataset.ch)];
+        for (const [s, v] of Object.entries(opt.supplyCost)) addSupply(s, -v);
+        const copingBonus = P.stats["Coping Skills"] / 200;
+        const finalRisk = Math.max(0.02, opt.risk - copingBonus);
+        const success = Math.random() > finalRisk;
+        P.challengesDone.push(type);
+        if (success) {
+            fx(opt.success); addSupply("Hope", 2); SFX.challengeWin();
+            let rhtml = trailMapHTML() + statusHTML();
+            rhtml += `<div class="card card-green celeb-glow bounce-in"><h3 style="color:#4CAF50;">✨ You made it through!</h3><p>${fxStr(opt.success)}</p><p style="color:#64ffda;">+2 Hope</p></div>`;
+            setTimeout(() => { spawnConfetti(30); spawnEmojiRain(['🎉', '✨', '💪', '🌟', '🏆'], 10); showToast(pick(ENCOURAGEMENTS)); }, 300);
+            if (opt.journal) { rhtml += `<button class="next-btn" id="ch-journal">Write about it →</button>`; render(rhtml); document.getElementById("ch-journal").onclick = () => { SFX.journal(); showJournal(null); }; }
+            else { rhtml += `<button class="next-btn" id="ch-cont">Continue the trail →</button>`; render(rhtml); document.getElementById("ch-cont").onclick = () => { SFX.click(); showActivityMenu(); }; }
+        } else {
+            fx(opt.fail); addSupply("Hope", -1); SFX.challengeFail();
+            let rhtml = trailMapHTML() + statusHTML();
+            rhtml += `<div class="card card-red setback-pulse"><h3 style="color:#f44336;">💔 It didn't go as planned.</h3><p>You struggled, but you survived. That counts.</p><p>${fxStr(opt.fail)}</p><p style="color:#f44336;">-1 Hope</p></div>`;
+            setTimeout(() => { $game.classList.add('screen-shake'); setTimeout(() => $game.classList.remove('screen-shake'), 500); showToast(pick(SETBACK_ENCOURAGEMENTS), 'toast-setback'); }, 200);
+            rhtml += `<button class="next-btn" id="ch-cont">Pick yourself up →</button>`; render(rhtml); document.getElementById("ch-cont").onclick = () => { SFX.click(); showActivityMenu(); };
+        }
+    }; });
+}
+
+function showActivityMenu(prefixHTML) {
+    let html = prefixHTML || (trailMapHTML() + statusHTML());
+    html += `<div class="card"><h3>Set your pace:</h3><div style="display:flex;flex-wrap:wrap;justify-content:center;">
+        <button class="pace-btn ${P.pace === "careful" ? "style='border-color:#64ffda;'" : ""}" data-pace="careful"><span class="pace-label">🐢 Careful</span><span class="pace-detail">+Energy, slower progress</span></button>
+        <button class="pace-btn ${P.pace === "steady" ? "style='border-color:#64ffda;'" : ""}" data-pace="steady"><span class="pace-label">🚶 Steady</span><span class="pace-detail">Balanced</span></button>
+        <button class="pace-btn ${P.pace === "determined" ? "style='border-color:#64ffda;'" : ""}" data-pace="determined"><span class="pace-label">🏃 Determined</span><span class="pace-detail">Faster, costs Energy & Mood</span></button>
+    </div></div>`;
+
+    const today = sample(ACTIVITIES, 4);
+    if (P.therapyUnlocked) today.push(pick(THERAPY_ACTS));
+    html += `<div class="card"><h3 style="color:#64ffda;">What do you do today?</h3>`;
+    today.forEach((act, i) => { html += `<button class="activity-btn" data-act="${i}"><div class="act-name">${act.name}</div><div class="act-desc">${act.desc}</div><div class="act-effects">${fxStr(act.effects)}</div></button>`; });
+    html += `<button class="activity-btn quit-btn" id="quit-btn">Leave the Trail</button></div>`;
+    render(html);
+
+    AI.currentScreen = 'activities'; AI.currentActivities = today;
+    setTimeout(() => AI.adviseActivities(today), 600);
+
+    document.querySelectorAll("[data-pace]").forEach(btn => { btn.onclick = () => { SFX.click(); P.pace = btn.dataset.pace; document.querySelectorAll("[data-pace]").forEach(b => b.style.borderColor = "#2a2a4e"); btn.style.borderColor = "#64ffda"; }; });
+    document.querySelectorAll("[data-act]").forEach(btn => { btn.onclick = () => {
+        SFX.positive(); snapshotStats();
+        const chosen = today[parseInt(btn.dataset.act)];
+        fx(chosen.effects); P.streak++;
+        if (P.pace === "determined") addSupply("Courage", 1);
+        if (P.pace === "careful") { fx({ Energy: 2 }); addSupply("Patience", 1); }
+        // Companion trust from matching activities
+        for (const c of P.companions) { if (chosen.tags && chosen.tags.includes(c.affinity)) addCompanionTrust(c.name, 3); }
+        const rect = btn.getBoundingClientRect(); spawnParticleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 15, ['#64ffda', '#4CAF50', '#FFC107', '#bb86fc']);
+        if (chosen.journal) { SFX.journal(); showJournal(chosen); } else endDay(chosen);
+    }; });
+    document.getElementById("quit-btn").onclick = () => { SFX.click(); showGameOver(); };
+}
+
+function showJournal(chosenAct) {
+    const prompt = pick(JOURNAL_PROMPTS);
+    let html = trailMapHTML() + statusHTML();
+    html += `<div class="card card-journal glow-pulse"><h3 style="color:#64ffda;">📖 Journal Prompt</h3><p><em>${prompt}</em></p><textarea class="journal-input" id="jtext" placeholder="Write your thoughts..."></textarea><button class="next-btn" id="save-j">Save & Continue →</button></div>`;
+    render(html);
+    document.getElementById("save-j").onclick = () => {
+        SFX.journal(); snapshotStats();
+        const t = document.getElementById("jtext").value.trim();
+        if (t) { P.journal.push({ day: P.day, loc: currentLocation().name, prompt, entry: t }); fx({ "Self-Esteem": 2 }); addSupply("Hope", 1); spawnEmojiRain(['📖', '✨', '💚', '🌟'], 6); showToast("Journal saved! +1 Hope"); }
+        if (chosenAct) endDay(chosenAct); else endDay({ name: "Journaling", effects: {} });
+    };
+}
+
+function endDay(chosenAct) {
+    snapshotStats(); recordHistory();
+    let html = trailMapHTML() + statusHTML();
+    html += `<div class="card celeb-glow"><p>✨ <strong>${chosenAct.name}</strong></p>`;
+    if (Object.keys(chosenAct.effects).length > 0) html += `<p style="color:#64ffda;">${fxStr(chosenAct.effects)}</p>`;
+    html += `</div>`;
+
+    const ms = checkMilestones();
+    for (const m of ms) html += `<div class="card card-purple milestone-glow bounce-in"><h3 style="color:#bb86fc;">🏆 Milestone: ${m.name}</h3><p>${m.desc}</p></div>`;
+    if (ms.length > 0) setTimeout(() => { SFX.milestone(); spawnConfetti(40); spawnEmojiRain(['🏆', '🎉', '⭐', '💜', '🌟'], 12); showToast(`Milestone unlocked: ${ms[0].name}!`, 'toast-milestone'); }, 400);
+
+    for (const a of P.afflictions) { const boost = {}; for (const s of Object.keys(a.effects)) if ((P.stats[s] || 0) >= 60) boost[s] = 1; if (Object.keys(boost).length > 0) fx(boost); }
+    for (const [s, v] of Object.entries(P.supplies)) { if (v <= 2 && v > 0) { html += `<div class="card card-amber setback-pulse"><p style="color:#FFC107;">⚠️ ${s} is running low (${v} remaining).</p></div>`; if (s === "Hope") setTimeout(() => SFX.hopeLow(), 600); } }
+    if (P.streak > 0 && P.streak % 5 === 0) { html += `<div class="card card-green celeb-glow"><p style="color:#4CAF50;">🔥 ${P.streak}-day streak! You're on fire!</p></div>`; setTimeout(() => { SFX.positive(); spawnEmojiRain(['🔥', '💪', '⭐'], 8); }, 500); }
+
+    // Endgame win check
+    if (P.endgameMode && P.endgameDays >= 14) {
+        html += `<div class="card card-green celeb-glow bounce-in"><h3 style="color:#4CAF50;">🌟 Sustained Thriving Achieved!</h3><p>14 days of maintaining your wellness. You've proven it wasn't a fluke — this is who you are now.</p></div>`;
+        setTimeout(() => { spawnConfetti(80); SFX.victory(); }, 500);
+    }
+
+    P.day++;
+    html += `<button class="next-btn" id="next-day">Next Day →</button>`;
+    render(html);
+    document.getElementById("next-day").onclick = () => { SFX.click(); startDay(); };
+    saveGame();
+
+    AI.currentScreen = 'endDay'; AI.currentActivities = null;
+    setTimeout(() => AI.adviseEndDay(), 800);
+    for (const m of ms) setTimeout(() => AI.adviseMilestone(m), 1200);
+}
+
+function showWin() {
+    SFX.victory(); recordHistory();
+    let html = trailMapHTML();
+    html += `<div class="win-screen"><h1 class="rainbow-text">🌱 Thriving 🌱</h1>
+        <p>After <strong>${P.day}</strong> days on the trail, <strong>${P.name}</strong> has arrived.<br><br>
+        Not at a destination — at a version of yourself you weren't sure existed.<br>
+        You crossed rivers, climbed mountains, trudged through swamps.<br>
+        You lost hope and found it again. You weren't always okay — and that was okay.<br><br>
+        <strong>Companions:</strong> ${P.companions.map(c => c.icon + " " + c.name).join(", ") || "None — you did this alone"}<br>
+        <strong>Milestones:</strong> ${P.milestones.length}<br>
+        <strong>Journal entries:</strong> ${P.journal.length}<br>
+        <strong>Streak:</strong> ${P.streak} days<br>
+        <strong>Supplies remaining:</strong> Hope ${P.supplies.Hope} | Patience ${P.supplies.Patience} | Courage ${P.supplies.Courage}</p>
+        <p class="quote">"You are allowed to be both a masterpiece and a work in progress."</p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px;">
+            <button class="primary-btn" id="endgame-btn" style="margin:4px;">Continue: Maintenance Mode</button>
+            <button class="secondary-btn" id="again-btn">Walk the Trail Again</button>
+        </div>
+    </div>`;
+    // Leave a message
+    html += `<div class="card card-journal"><h3 style="color:#64ffda;">📜 Leave a Message for Future Travelers</h3><input type="text" class="name-input" id="trail-msg-input" placeholder="Your message..." maxlength="100" style="text-align:left;max-width:100%;"><button class="next-btn" id="leave-msg-btn">Leave Message</button></div>`;
+    html += renderDataViz();
+    if (P.journal.length > 0) html += journalHTML();
+    html += resourcesHTML();
+    render(html);
+    setTimeout(() => drawDataViz(), 100);
+    setTimeout(() => AI.adviseWin(), 600);
+    setTimeout(() => spawnConfetti(80), 200);
+    setTimeout(() => spawnConfetti(60), 1000);
+    setTimeout(() => spawnEmojiRain(['🌱', '🎉', '✨', '💚', '🌈', '🏆', '💪', '🌟'], 20), 500);
+    setTimeout(() => showToast("You made it! You're thriving!"), 1500);
+
+    document.getElementById("endgame-btn").onclick = () => {
+        SFX.click(); P.endgameMode = true; P.endgameDays = 0; saveGame();
+        showToast("Entering Maintenance Mode — keep thriving!");
+        spawnEmojiRain(['🌱', '💪', '🌟'], 6);
+        startDay();
+    };
+    document.getElementById("again-btn").onclick = () => { SFX.click(); deleteSave(); showIntro(); };
+    document.getElementById("leave-msg-btn").onclick = () => {
+        const text = document.getElementById("trail-msg-input").value.trim();
+        if (text) {
+            const msgs = loadPlayerMessages();
+            msgs.push({ loc: P.trailIdx, author: P.name, text, likes: 0 });
+            savePlayerMessages(msgs);
+            showToast("Message left for future travelers!");
+            spawnEmojiRain(['📜', '✨'], 4);
+            document.getElementById("trail-msg-input").value = '';
+            document.getElementById("leave-msg-btn").textContent = 'Saved!';
+        }
+    };
+}
+
+function showHopeLost() {
+    SFX.gameOver(); recordHistory();
+    let html = trailMapHTML();
+    html += `<div class="gameover-screen"><h2>💔 You ran out of Hope.</h2>
+        <p style="margin:16px 0;">Day ${P.day} on the trail — ${currentLocation().name}.</p>
+        <p class="narrative" data-tw="The trail doesn't end here. It's still under your feet, waiting. Running out of hope doesn't mean it's gone forever. It means you need to rest, and maybe ask for help."></p>
+        <p class="quote">"Even the darkest night will end, and the sun will rise."</p>
+        <button class="primary-btn" id="again">Try Again</button></div>`;
+    html += renderDataViz();
+    if (P.journal.length > 0) html += journalHTML();
+    html += resourcesHTML();
+    render(html);
+    setTimeout(() => drawDataViz(), 100);
+    setTimeout(() => { showToast("The trail will be here when you're ready.", 'toast-setback'); AI.adviseHopeLost(); }, 1000);
+    document.getElementById("again").onclick = () => { SFX.click(); deleteSave(); showIntro(); };
+}
+
+function showGameOver() {
+    SFX.gameOver(); recordHistory();
+    let html = trailMapHTML();
+    html += `<div class="gameover-screen"><h2>Journey Paused — Day ${P.day}</h2>
+        <p>${currentLocation().icon} ${currentLocation().name}</p>
+        <p style="margin:12px 0;">Thank you for walking the trail, ${P.name}.</p>
+        <p>Companions: ${P.companions.map(c => c.icon).join(" ") || "none"} | Milestones: ${P.milestones.length} | Journal: ${P.journal.length}</p>
+        <p class="quote">"It's okay to take a break. The trail will be here when you're ready."</p>
+        <button class="primary-btn" id="again">Start Over</button></div>`;
+    html += renderDataViz();
+    if (P.journal.length > 0) html += journalHTML();
+    html += resourcesHTML();
+    render(html);
+    setTimeout(() => drawDataViz(), 100);
+    setTimeout(() => showToast("It's okay to take a break.", 'toast-setback'), 800);
+    document.getElementById("again").onclick = () => { SFX.click(); deleteSave(); showIntro(); };
+}
+
+function journalHTML() {
+    let h = `<div class="card journal-review"><h3>📖 Your Journal</h3>`;
+    for (const e of P.journal) h += `<div class="journal-entry"><div class="je-day">Day ${e.day} — ${e.loc}</div><div class="je-prompt">${e.prompt}</div><p>${e.entry}</p></div>`;
+    return h + `</div>`;
+}
+
+// ══════════════════════════════════════════════
+// HOLDINGSPACE AI ADVISOR
+// ══════════════════════════════════════════════
+const AI = {
+    panelOpen: false, messages: [], unread: 0, currentScreen: 'intro', currentActivities: null,
+    init() {
+        document.getElementById('ai-toggle').onclick = () => { this.panelOpen = !this.panelOpen; document.getElementById('ai-panel').classList.toggle('open', this.panelOpen); if (this.panelOpen) { this.unread = 0; document.getElementById('ai-toggle').classList.remove('has-new'); this.scrollToBottom(); document.getElementById('ai-input').focus(); } SFX.click(); };
+        document.getElementById('ai-send').onclick = () => this.handleUserInput();
+        document.getElementById('ai-input').onkeydown = (e) => { if (e.key === 'Enter') this.handleUserInput(); };
+    },
+    addMessage(text, type = 'ai') {
+        this.messages.push({ text, type }); const c = document.getElementById('ai-messages'); const d = document.createElement('div'); d.className = `ai-msg ${type}`;
+        d.innerHTML = type === 'ai' ? `<span class="ai-msg-label">HoldingSpace AI</span>${text}` : text; c.appendChild(d); this.scrollToBottom();
+        if (!this.panelOpen && type === 'ai') { this.unread++; document.getElementById('ai-toggle').classList.add('has-new'); }
+    },
+    showTypingThenMessage(text) {
+        const c = document.getElementById('ai-messages'); const t = document.createElement('div'); t.className = 'ai-typing'; t.innerHTML = '<span></span><span></span><span></span>'; c.appendChild(t); this.scrollToBottom();
+        setTimeout(() => { t.remove(); this.addMessage(text); }, Math.min(300 + text.length * 3, 1200));
+    },
+    scrollToBottom() { setTimeout(() => { const c = document.getElementById('ai-messages'); c.scrollTop = c.scrollHeight; }, 50); },
+
+    getWeakestStats(n = 2) { return P ? Object.entries(P.stats).sort((a, b) => a[1] - b[1]).slice(0, n).map(([name, val]) => ({ name, val })) : []; },
+    getStrongestStats(n = 2) { return P ? Object.entries(P.stats).sort((a, b) => b[1] - a[1]).slice(0, n).map(([name, val]) => ({ name, val })) : []; },
+    getCriticalSupplies() { return P ? Object.entries(P.supplies).filter(([, v]) => v <= 3).map(([name, val]) => ({ name, val })) : []; },
+    getOverallHealth() { if (!P) return 'unknown'; const a = avg(); return a >= 70 ? 'thriving' : a >= 55 ? 'good' : a >= 40 ? 'moderate' : a >= 25 ? 'struggling' : 'critical'; },
+
+    scoreActivity(act) {
+        if (!P) return 0; let score = 0; const weakNames = this.getWeakestStats(3).map(w => w.name);
+        for (const [stat, val] of Object.entries(act.effects)) { if (stat in P.stats) { const cv = P.stats[stat]; score += val * (cv < 25 ? 3 : cv < 45 ? 2 : cv < 70 ? 1.2 : 0.5); if (weakNames.includes(stat)) score += val * 1.5; if (val < 0 && cv < 30) score += val * 2; } }
+        if (act.journal && P.stats["Self-Esteem"] < 40) score += 5; return score;
+    },
+    recommendPace() {
+        if (!P) return null; const e = P.stats.Energy, m = P.stats.Mood;
+        if (e <= 25 || m <= 20) return { pace: 'careful', reason: `Energy (${e})${m <= 20 ? ` and Mood (${m}) are` : ' is'} low` };
+        if (e >= 60 && m >= 50 && P.day > 15) return { pace: 'determined', reason: `solid Energy (${e}) and Mood (${m}) — push ahead` };
+        return { pace: 'steady', reason: 'balanced stats — stay sustainable' };
+    },
+    scoreChallengeOption(opt) {
+        if (!P) return { score: 0, riskPct: 0 }; const er = Math.max(0.02, opt.risk - P.stats["Coping Skills"] / 200); const rp = Math.round(er * 100);
+        if (!Object.entries(opt.supplyCost).every(([s, v]) => (P.supplies[s] || 0) >= v)) return { score: -999, riskPct: rp };
+        if (opt.needsCompanion && P.companions.length === 0) return { score: -999, riskPct: rp };
+        let sv = 0, fv = 0; for (const [s, v] of Object.entries(opt.success)) sv += (s in P.stats && P.stats[s] < 50) ? v * 2 : v;
+        for (const [s, v] of Object.entries(opt.fail)) fv += (s in P.stats && P.stats[s] < 30) ? Math.abs(v) * 2 : Math.abs(v);
+        let score = (1 - er) * sv - er * fv - Object.values(opt.supplyCost).reduce((a, b) => a + b, 0) * 2;
+        if (P.supplies.Hope <= 3 && er > 0.1) score -= 20; return { score, riskPct: rp };
+    },
+    scoreEventResponse(efx) { if (!P) return 0; let s = 0; for (const [stat, val] of Object.entries(efx)) if (stat in P.stats) { const cv = P.stats[stat]; s += val * (cv < 30 ? 3 : cv < 50 ? 2 : 1); } return s; },
+
+    adviseIntro() { this.showTypingThenMessage(`Welcome! I'm <span class="ai-highlight">HoldingSpace AI</span>, your trail advisor. I'll analyze your stats, supplies, and choices to guide you. Ask me anything or watch for my advice at key moments!`); },
+    adviseTrailStart() { if (!P) return; const w = this.getWeakestStats(2); this.showTypingThenMessage(`Alright ${P.name}, your afflictions — <span class="ai-warn">${P.afflictions.map(a => a.name).join(' and ')}</span> — hit <span class="ai-danger">${w.map(x => `${x.name} (${x.val})`).join('</span> and <span class="ai-danger">')}</span> hardest. Focus early on those. Hope at ${P.supplies.Hope} — decent buffer. Let's go!`); },
+    adviseActivities(activities) {
+        if (!P) return; this.currentActivities = activities;
+        const scored = activities.map((act, i) => ({ act, index: i, score: this.scoreActivity(act) })).sort((a, b) => b.score - a.score);
+        const best = scored[0], weak = this.getWeakestStats(1)[0], pr = this.recommendPace();
+        let msg = `📊 <b>Day ${P.day}:</b><br>⏩ Pace: <span class="ai-highlight">${pr.pace}</span> — ${pr.reason}.<br>⭐ Best: <span class="ai-highlight">${best.act.name}</span>`;
+        if (weak.val < 25) msg += `<br>⚠️ <span class="ai-danger">${weak.name} (${weak.val})</span> critically low!`;
+        const cs = this.getCriticalSupplies(); if (cs.length > 0) msg += `<br>🎒 ${cs.map(s => `<span class="${s.val <= 1 ? 'ai-danger' : 'ai-warn'}">${s.name}: ${s.val}</span>`).join(', ')}`;
+        this.showTypingThenMessage(msg);
+    },
+    adviseChallenge(type) {
+        if (!P) return; const ch = CHALLENGES[type];
+        const scored = ch.options.map((opt, i) => ({ opt, index: i, ...this.scoreChallengeOption(opt) })).filter(o => o.score > -999).sort((a, b) => b.score - a.score);
+        let msg = `⚔️ <b>${ch.title}:</b> Coping Skills (${P.stats["Coping Skills"]}) reduces risk by ~${Math.round(P.stats["Coping Skills"] / 2)}%.`;
+        ch.options.forEach((opt, i) => { const d = this.scoreChallengeOption(opt); const ok = d.score > -999; msg += `<br>${i + 1}. ${ok ? `<span class="${d.riskPct <= 5 ? 'ai-good' : d.riskPct <= 15 ? 'ai-warn' : 'ai-danger'}">${d.riskPct}% risk</span>` : '<span class="ai-danger">unavailable</span>'}`; });
+        if (scored.length > 0) { const b = scored[0]; msg += `<br>🎯 <span class="ai-highlight">Option ${ch.options.indexOf(b.opt) + 1}</span> recommended.`; if (P.supplies.Hope <= 3) msg += ` <span class="ai-danger">Hope critical — play safe!</span>`; }
+        this.showTypingThenMessage(msg);
+    },
+    adviseEventResponse(event) {
+        if (!P || !event.responses) return;
+        const scored = event.responses.map(([text, efx], i) => ({ text, efx, index: i, score: this.scoreEventResponse(efx) })).sort((a, b) => b.score - a.score);
+        const best = scored[0]; this.showTypingThenMessage(`⚡ Best response: <span class="ai-highlight">"${best.text.substring(0, 50)}${best.text.length > 50 ? '...' : ''}"</span> — helps your weakest stats most.`);
+    },
+    adviseEndDay() { if (!P || (P.day % 3 !== 0 && this.getOverallHealth() !== 'critical')) return; const h = this.getOverallHealth(), w = this.getWeakestStats(1)[0]; this.showTypingThenMessage(`📊 Day ${P.day}: ${h} (avg ${avg()}). Focus: <span class="${w.val < 30 ? 'ai-danger' : 'ai-warn'}">${w.name} (${w.val})</span>.`); },
+    adviseMilestone(m) { this.showTypingThenMessage(`🏆 <span class="ai-good">${m.name}!</span> ${m.desc}. Real progress, ${P ? P.name : 'friend'}!`); },
+    adviseCompanion(comp) { this.showTypingThenMessage(`🤝 <span class="ai-highlight">${comp.name}</span> joined! <span class="ai-good">${fxStr(comp.bonus)}</span>/day passive boost. Build trust by choosing activities matching their affinity!`); },
+    adviseWin() { this.showTypingThenMessage(`🌱 <span class="ai-good">YOU DID IT, ${P.name}!</span> All stats 80+! Try Maintenance Mode to prove it's sustainable, or walk again for a different path. So proud of you! 💚`); },
+    adviseHopeLost() { this.showTypingThenMessage(`💔 Hope ran out on Day ${P.day}. <span class="ai-highlight">Tips:</span> Watch Hope closely, choose low-risk options, balance stats. The trail will be here. 💚`); },
+
+    handleUserInput() {
+        const input = document.getElementById('ai-input'); const text = input.value.trim(); if (!text) return;
+        input.value = ''; this.addMessage(text, 'user'); SFX.click();
+        setTimeout(() => this.generateResponse(text), 200);
+    },
+    generateResponse(question) {
+        const q = question.toLowerCase();
+        if (!P) { this.showTypingThenMessage(`Start the trail first! I'll have advice once we're on the journey.`); return; }
+        if (q.match(/stat|how am i|status|health|overview|progress/)) { const w = this.getWeakestStats(2), s = this.getStrongestStats(2); this.showTypingThenMessage(`📊 <b>Day ${P.day}:</b> ${this.getOverallHealth()} (avg ${avg()})<br>Strong: <span class="ai-good">${s.map(x => `${x.name} ${x.val}`).join(', ')}</span><br>Weak: <span class="ai-danger">${w.map(x => `${x.name} ${x.val}`).join(', ')}</span>`); return; }
+        if (q.match(/suppl|hope|patience|courage|resource|inventory/)) { const c = this.getCriticalSupplies(); this.showTypingThenMessage(`🎒 Hope ${P.supplies.Hope} | Patience ${P.supplies.Patience} | Courage ${P.supplies.Courage}${c.length > 0 ? '<br>⚠️ ' + c.map(s => `<span class="ai-danger">${s.name}: ${s.val}</span>`).join(', ') : '<br><span class="ai-good">All good!</span>'}`); return; }
+        if (q.match(/pace|speed|fast|slow/)) { const r = this.recommendPace(); this.showTypingThenMessage(`⏩ Recommend <span class="ai-highlight">${r.pace}</span> — ${r.reason}.`); return; }
+        if (q.match(/what should|recommend|which|pick|choose|best|suggest|advice|what do/)) {
+            if (this.currentActivities) { const s = this.currentActivities.map((a, i) => ({ a, i, s: this.scoreActivity(a) })).sort((a, b) => b.s - a.s); this.showTypingThenMessage(`🎯 Pick <span class="ai-highlight">${s[0].a.name}</span> — best for your weakest stats.`); return; }
+            this.showTypingThenMessage(`Navigate to activity selection and I'll analyze options!`); return;
+        }
+        if (q.match(/win|thriv|goal|how.?to/)) { const b = Object.entries(P.stats).filter(([, v]) => v < 80).sort((a, b) => a[1] - b[1]); this.showTypingThenMessage(`🌱 Need ALL stats 80+. Still need: ${b.map(([s, v]) => `<span class="ai-warn">${s} (${v})</span>`).join(', ')}`); return; }
+        if (q.match(/companion|friend|maya|james|ava|reeves|sam/)) { this.showTypingThenMessage(P.companions.length === 0 ? `🤝 No companions yet — find them at Companion's Crossing.` : `🤝 ${P.companions.map(c => `${c.icon} ${c.name} (trust: ${P.companionTrust[c.name] || 0})`).join(', ')}`); return; }
+        if (q.match(/weather/)) { this.showTypingThenMessage(`${WEATHER_ICONS[P.weather]} Weather: <span class="ai-highlight">${P.weather}</span>. Effects: ${fxStr(WEATHER_EFFECTS[P.weather] || {})}. Weather varies by location.`); return; }
+        if (q.match(/trust/)) { this.showTypingThenMessage(`Trust builds by: +1/day passively, +3 from matching activities, +15 from helping on bad days. At 50+ trust, companions share deeper stories and grow stronger.`); return; }
+        if (q.match(/save/)) { this.showTypingThenMessage(`💾 Game auto-saves at the end of each day. Close the tab and come back anytime!`); return; }
+        if (q.match(/^(hi|hello|hey|sup|yo)/)) { this.showTypingThenMessage(`Hey ${P.name}! 👋 Ask about <span class="ai-highlight">stats</span>, <span class="ai-highlight">supplies</span>, <span class="ai-highlight">strategy</span>, <span class="ai-highlight">weather</span>, <span class="ai-highlight">trust</span>, or say <span class="ai-highlight">"what should I do?"</span>`); return; }
+        if (q.match(/thank/)) { this.showTypingThenMessage(pick([`You're welcome! Keep walking! 💚`, `Anytime, ${P.name}! 💚`, `Happy to help! 💚`])); return; }
+        if (q.match(/strateg|tip|trick|plan/)) { const h = this.getOverallHealth(), w = this.getWeakestStats(1)[0]; this.showTypingThenMessage(`💡 ${h === 'critical' || h === 'struggling' ? `Use careful pace, focus on <span class="ai-danger">${w.name}</span>, avoid risks.` : h === 'moderate' ? `Balance activities across low stats. Therapy gives big boosts.` : `Push with determined pace. Target stats below 80.`}`); return; }
+        const w = this.getWeakestStats(1)[0]; this.showTypingThenMessage(`I'm best at trail advice! Focus on <span class="ai-danger">${w.name} (${w.val})</span>. Ask about stats, supplies, strategy, weather, or "what should I do?"`);
+    }
+};
+
+// ══════════════════════════════════════════════
+// MUSIC TOGGLE
+// ══════════════════════════════════════════════
+document.getElementById('music-toggle').onclick = () => {
+    const btn = document.getElementById('music-toggle');
+    if (AMBIENT.playing) { AMBIENT.stop(); btn.textContent = '🔇'; btn.classList.remove('active'); }
+    else if (P) { AMBIENT.start(currentLocation().name); btn.textContent = '🔊'; btn.classList.add('active'); }
+};
+
+// ══════════════════════════════════════════════
+// LAUNCH
+// ══════════════════════════════════════════════
+AI.init();
+showIntro();
+</script>
+</body>
+</html>
